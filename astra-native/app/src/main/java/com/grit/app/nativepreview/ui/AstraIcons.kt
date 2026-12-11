@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** The installed app's inline SVG icons (24×24 viewBox), ported path-for-path. */
+@androidx.compose.runtime.Immutable
 class AstraIcon internal constructor(
     val strokeWidth: Float,
     val strokes: List<String>,

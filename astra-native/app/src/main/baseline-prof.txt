@@ -1,0 +1,11 @@
+# Baseline profile (ART AOT for startup + first interactions). Compose, AndroidX and Room ship their
+# own profiles; these rules cover Astra and the Kyant0 glass library. Regenerate with a Macrobenchmark
+# BaselineProfileRule on a device for a measured, narrower profile.
+HSPLcom/grit/app/nativepreview/**->**(**)**
+HSPLcom/grit/app/**->**(**)**
+HSPLcom/kyant/backdrop/**->**(**)**
+HSPLcom/kyant/shapes/**->**(**)**
+Lcom/grit/app/nativepreview/**;
+Lcom/grit/app/**;
+Lcom/kyant/backdrop/**;
+Lcom/kyant/shapes/**;

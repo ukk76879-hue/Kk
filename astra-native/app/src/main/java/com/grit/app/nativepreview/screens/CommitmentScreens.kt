@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +56,7 @@ import java.time.LocalDate
 @Composable
 fun CommitmentsScreen() {
     val store = LocalStore.current; val c = astraColors(); val scope = rememberCoroutineScope()
-    val s by store.state.collectAsState()
+    val s by store.state.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf<String?>(null) }
     val today = todayKey(s.settings.dailyResetHour)
     val rows = remember(s.commitments, s.dayRecords, s.settings.dailyResetHour) {
@@ -113,11 +113,15 @@ private fun CommitmentSection(title: String, rows: List<Triple<Commitment, Summa
 
 // ============================================================ New commitment (`_o`)
 
+private val TargetHourOptions = (0..12).map { Option(it.toString(), "$it hr") }
+private val TargetMinuteOptions = (0..55 step 5).map { Option(it.toString(), "$it min") }
+private val TrackingOptions = listOf(Option(TrackingType.DURATION, "Duration"), Option(TrackingType.COMPLETION, "Completion"))
+
 @Composable
 fun NewCommitmentScreen() {
     val store = LocalStore.current; val nav = LocalNav.current; val feedback = LocalFeedback.current; val c = astraColors()
     val scope = rememberCoroutineScope(); val context = LocalContext.current
-    val s by store.state.collectAsState()
+    val s by store.state.collectAsStateWithLifecycle()
     var type by rememberSaveable { mutableStateOf(TrackingType.DURATION) }
     var name by rememberSaveable { mutableStateOf("") }
     var hours by rememberSaveable { mutableStateOf("1") }
@@ -142,7 +146,7 @@ fun NewCommitmentScreen() {
                     InputBox(name, { name = it }, "e.g. Study Electronics", "Commitment Name", errors["name"] != null)
                 }
                 Field("Tracking Type", null) {
-                    Segmented(listOf(Option(TrackingType.DURATION, "Duration"), Option(TrackingType.COMPLETION, "Completion")), type, { type = it },
+                    Segmented(TrackingOptions, type, { type = it },
                         "Tracking Type", uppercase = true)
                 }
                 if (completion) Txt(buildAnnotatedString { append("No timer — just a simple ")
@@ -150,8 +154,8 @@ fun NewCommitmentScreen() {
                     AstraType.body(c.muted, 13.sp))
                 else Field("Daily Target", errors["hours"] ?: errors["minutes"]) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        WheelField(hours, (0..12).map { Option(it.toString(), "$it hr") }, { hours = it }, "Hours", Modifier.weight(1f))
-                        WheelField(minutes, (0..55 step 5).map { Option(it.toString(), "$it min") }, { minutes = it }, "Minutes", Modifier.weight(1f))
+                        WheelField(hours, TargetHourOptions, { hours = it }, "Hours", Modifier.weight(1f))
+                        WheelField(minutes, TargetMinuteOptions, { minutes = it }, "Minutes", Modifier.weight(1f))
                     }
                 }
                 Field("Duration (days)", errors["duration"]) {
@@ -227,7 +231,7 @@ internal fun InputBox(value: String, onChange: (String) -> Unit, placeholder: St
 @Composable
 fun CommitmentDetailScreen(id: String) {
     val store = LocalStore.current; val nav = LocalNav.current; val c = astraColors(); val scope = rememberCoroutineScope()
-    val s by store.state.collectAsState()
+    val s by store.state.collectAsStateWithLifecycle()
     var selected by rememberSaveable(id) { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     val cm = s.commitments.firstOrNull { it.id == id }

@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
 
 @Immutable
 data class AppState(
@@ -154,8 +156,7 @@ class AstraStore private constructor(private val context: Context) {
     /** App returned to the foreground (`resume` listener / `visibilitychange`). */
     fun onResume() {
         val s = _state.value; if (s.loading) return
-        scope.launch { runCatching { Reminders.schedule(context, s, prefs) } }
-        syncNotch(s)
+        scope.launch(Dispatchers.IO) { runCatching { Reminders.schedule(context, s, prefs) }; syncNotch(s) }
     }
 
     private suspend fun io(block: suspend () -> Unit) = withContext(Dispatchers.IO) { block() }
@@ -163,12 +164,13 @@ class AstraStore private constructor(private val context: Context) {
 
     private fun effects() {
         val s = _state.value; if (s.loading) return
-        AppLimits.setResetHour(context, s.settings.dailyResetHour.coerceIn(0, 23))
-        syncNotch(s)
+        // Service-side sync is disk/IPC work: keep it off the main thread.
+        scope.launch(Dispatchers.IO) { AppLimits.setResetHour(context, s.settings.dailyResetHour.coerceIn(0, 23)); syncNotch(s) }
         val sig = Reminders.signature(s)
         if (sig != reminderSignature) {
             reminderJob?.cancel()
-            reminderJob = scope.launch { delay(250); reminderSignature = sig; runCatching { Reminders.schedule(context, _state.value, prefs) } }
+            // AlarmManager set/cancel are binder calls (24 per pending commitment): run on IO.
+            reminderJob = scope.launch { delay(250); reminderSignature = sig; withContext(Dispatchers.IO) { runCatching { Reminders.schedule(context, _state.value, prefs) } } }
         }
     }
     private fun syncNotch(s: AppState) {
@@ -182,7 +184,15 @@ class AstraStore private constructor(private val context: Context) {
         if (ticker?.isActive == true) return
         ticker = scope.launch {
             while (isActive) {
-                delay(1000)
+                // While a screen observes the clock (lifecycle-aware collectors: only when visible), tick
+                // every second; otherwise sleep until the target would be reached or the UI returns.
+                val cur = _state.value.timer
+                val rec = cur?.let { _state.value.recordFor(it.commitmentId, it.dayDate) }
+                if (_now.subscriptionCount.value > 0 || cur == null || rec == null) delay(1000)
+                else {
+                    val leftMs = ((rec.targetSeconds - totalSeconds(cur, System.currentTimeMillis())) * 1000).toLong().coerceAtLeast(1000)
+                    withTimeoutOrNull(leftMs) { _now.subscriptionCount.first { it > 0 } }
+                }
                 val t = _state.value.timer
                 if (t == null || t.status != TimerStatus.running) break
                 val now = System.currentTimeMillis(); _now.value = now

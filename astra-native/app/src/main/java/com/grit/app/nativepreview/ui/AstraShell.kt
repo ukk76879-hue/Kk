@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -118,7 +120,10 @@ fun AstraShell(dark: Boolean, glass: GlassMode, onToggleTheme: () -> Unit, scree
     val headerTop = AstraDimens.headerTop + top
     val navBottom = AstraDimens.navBottom + bottom
     // Keyboard open: nav and FAB hide (`.grit-keyboard-open`).
-    val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 100.dp
+    // derivedStateOf: the IME inset changes every frame of the keyboard animation, but the shell
+    // only needs to recompose when "keyboard open" flips.
+    val ime = WindowInsets.ime; val density = LocalDensity.current
+    val keyboard by remember(ime, density) { derivedStateOf { ime.getBottom(density) > with(density) { 100.dp.roundToPx() } } }
     val insets = ShellInsets(headerTop + AstraDimens.headerHeight + 14.dp, navBottom + AstraDimens.navHeight + 32.dp, navBottom)
     val holder = rememberSaveableStateHolder()
 
@@ -133,7 +138,8 @@ fun AstraShell(dark: Boolean, glass: GlassMode, onToggleTheme: () -> Unit, scree
             }, label = "route") { r ->
                 holder.SaveableStateProvider(r) {
                     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        // imePadding: the scroll area shrinks with the keyboard animation so focused fields scroll into view.
+                        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
                             .padding(top = insets.top, bottom = insets.bottom).padding(horizontal = if (maxWidth > 600.dp) 28.dp else 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.widthIn(max = if (r == Routes.Progress || r == Routes.Today) 980.dp else 760.dp).fillMaxWidth()) { screen(r) }

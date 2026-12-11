@@ -73,6 +73,9 @@ object AppLimits {
     }
 
     @Synchronized fun limits(c: Context): JSONObject { ensure(c); return JSONObject(cache.toString()) }
+    /** Read-only view for the 3 s service tick (no JSON copy; writers replace the whole object). */
+    private fun view(c: Context): JSONObject { ensure(c); return cache!! }
+    private fun enabledPackages(o: JSONObject): Set<String> = o.keys().asSequence().filter { o.optJSONObject(it)?.optBoolean("enabled") == true }.toSet()
     fun resetHour(c: Context): Int { ensure(c); return resetHourCache }
 
     @Synchronized fun put(c: Context, pkg: String, minutes: Int, enabled: Boolean) {
@@ -156,11 +159,14 @@ object AppLimits {
 
     private fun tick(s: AccessibilityService) {
         if (current.get() !== s) return
-        val allowed = usageAllowed(s) && Build.VERSION.SDK_INT >= 28
+        val enabled = enabledPackages(view(s))
+        // Same outcome as the original, cheaper: with no enabled limit there is nothing to enforce, so
+        // skip the AppOps / window-root binder calls and only make sure the filter is the original one.
+        val allowed = enabled.isNotEmpty() && Build.VERSION.SDK_INT >= 28 && usageAllowed(s)
         val info = s.serviceInfo; val orig = originalPackages
         if (info != null && orig != null) {
             val union = TreeSet(orig.toList())
-            if (allowed) { val all = limits(s); for (n in keys(all)) if (all.optJSONObject(n)?.optBoolean("enabled") == true) union.add(n) }
+            if (allowed) union.addAll(enabled)
             if (info.packageNames == null || info.packageNames.toSet() != union) { info.packageNames = union.toTypedArray(); s.serviceInfo = info }
         }
         if (!allowed) return
@@ -168,7 +174,7 @@ object AppLimits {
         if (p == null || !p.isInteractive || k == null || k.isKeyguardLocked) return
         val initial = s.rootInActiveWindow ?: return
         val target = initial.packageName?.toString() ?: ""
-        if (limits(s).optJSONObject(target)?.optBoolean("enabled") != true) return
+        if (target !in enabled) return
         if (!scanning.compareAndSet(false, true)) return
         WORK.execute {
             try {
@@ -178,7 +184,7 @@ object AppLimits {
                     try {
                         if (current.get() !== s || !usageAllowed(s) || !p.isInteractive || k.isKeyguardLocked || dayStart(s, now) != dayStart(s, System.currentTimeMillis())) return@post
                         val pkg = s.rootInActiveWindow?.packageName?.toString() ?: return@post
-                        val l = limits(s).optJSONObject(pkg)
+                        val l = view(s).optJSONObject(pkg)
                         if (target != pkg || l == null || !l.optBoolean("enabled") || !used.containsKey("@active:$pkg")) return@post
                         val limit = l.optInt("minutes", 0) * 60_000L; if (limit <= 0) return@post
                         val remaining = limit - (used[pkg] ?: 0L)

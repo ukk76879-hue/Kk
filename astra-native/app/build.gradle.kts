@@ -16,12 +16,20 @@ android {
         applicationId = "com.grit.app.nativepreview"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "2.0-phase4"
+        versionCode = 5
+        versionName = "2.0-phase5"
     }
 
     buildTypes {
         debug { isMinifyEnabled = false }
+        release {
+            // Optimized build: R8 full mode (AGP 8 default), resource shrinking, baseline profile.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Preview package only: signed with the debug key so the optimized build is installable for testing.
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -38,6 +46,11 @@ android {
 
 kotlin { jvmToolchain(17) }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+// ./gradlew -PcomposeReports :app:assembleRelease → app/build/compose_compiler (stability / skippability).
+if (project.hasProperty("composeReports")) composeCompiler {
+    reportsDestination = layout.buildDirectory.dir("compose_compiler")
+    metricsDestination = layout.buildDirectory.dir("compose_compiler")
+}
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.03.01"))
@@ -46,6 +59,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")   // installs the baseline profile on non-Play installs
     // Persistent storage: Room for the-architect stores, DataStore for settings and local preferences.
     implementation("androidx.room:room-runtime:2.8.4")
     implementation("androidx.room:room-ktx:2.8.4")

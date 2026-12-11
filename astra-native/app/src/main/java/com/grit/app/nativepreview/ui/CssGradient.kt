@@ -15,7 +15,10 @@ import kotlin.math.sin
  * through the centre in the angle's direction (0deg = up, clockwise) and its length is
  * |w·sin a| + |h·cos a|, so the end colours land exactly on the corners, as in the browser.
  */
-fun cssLinearGradient(angleDeg: Float, from: Color, to: Color): ShaderBrush = object : ShaderBrush() {
+fun cssLinearGradient(angleDeg: Float, from: Color, to: Color): ShaderBrush = CssGradientBrush(angleDeg, from, to)
+
+/** Value-equal brush, so modifiers keyed on it are reused across recompositions. */
+private data class CssGradientBrush(val angleDeg: Float, val from: Color, val to: Color) : ShaderBrush() {
     override fun createShader(size: Size): Shader {
         val a = Math.toRadians(angleDeg.toDouble())
         val dx = sin(a).toFloat(); val dy = -cos(a).toFloat()

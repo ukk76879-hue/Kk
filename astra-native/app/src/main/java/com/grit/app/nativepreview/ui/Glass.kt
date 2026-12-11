@@ -113,8 +113,21 @@ fun rememberElastic(): ElasticPress? {
 /**
  * Kyant0 glass surface. [tint] is drawn as the glass surface (Pearl white / charcoal / CTA) so
  * the theme identity stays, with natural refraction from `lens` and a subtle edge highlight.
+ *
+ * The modifier chain is remembered per call site and keyed on its inputs: `drawBackdrop` builds a
+ * fresh ShapeProvider each call, so an un-remembered chain would re-apply effects (new
+ * RenderEffect, new draw cache) on every recomposition of the caller. Remembered, a recomposition
+ * with unchanged inputs reuses the same elements and the node is not touched at all.
  */
+@Composable
 fun Modifier.glass(
+    env: GlassEnv, role: GlassRole, shape: Shape, c: AstraColors, fromContent: Boolean = false,
+    tint: Brush? = null, tintAlpha: Float = 1f, elastic: ElasticPress? = null, elasticStrength: Float = 1f, source: Backdrop? = null,
+): Modifier = this.then(remember(env, role, shape, c, fromContent, tint, tintAlpha, elastic, elasticStrength, source) {
+    Modifier.glassUncached(env, role, shape, c, fromContent, tint, tintAlpha, elastic, elasticStrength, source)
+})
+
+private fun Modifier.glassUncached(
     env: GlassEnv, role: GlassRole, shape: Shape, c: AstraColors, fromContent: Boolean = false,
     tint: Brush? = null, tintAlpha: Float = 1f, elastic: ElasticPress? = null, elasticStrength: Float = 1f, source: Backdrop? = null,
 ): Modifier {
