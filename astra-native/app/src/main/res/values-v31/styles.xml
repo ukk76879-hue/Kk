@@ -1,0 +1,11 @@
+<resources>
+    <!-- Android 12+ always shows a system splash. Match the Astra launch background and hide
+         the icon, so it hands off to the Compose launch screen without a visible jump. -->
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F6F5FB</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#7052AE</item>
+        <item name="android:windowSplashScreenBackground">#F6F5FB</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

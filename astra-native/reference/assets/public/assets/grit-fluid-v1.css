@@ -1,0 +1,60 @@
+/* GRIT Fluid v1 — additive visual refinements */
+:root{--fluid-ease:cubic-bezier(.22,.68,.25,1);--fluid-press:95ms;--fluid-release:155ms;--fluid-nav:230ms;--fluid-theme:240ms;--fluid-card-top:#ffffff;--fluid-card-bottom:#f5f3f9;--fluid-cta-top:#a28bdf;--fluid-cta-bottom:#624b9e;--fluid-elevation:0 3px 10px #3d31541a,inset 0 1px 0 #ffffffb3;--fluid-nav-shadow:0 5px 18px #3d315423,inset 0 1px 0 #ffffffa0}
+[data-theme=dark]{--fluid-card-top:#302a40;--fluid-card-bottom:#211e2e;--fluid-cta-top:#d4c3ff;--fluid-cta-bottom:#a98be9;--fluid-elevation:0 3px 10px #05040b38,inset 0 1px 0 #ffffff10;--fluid-nav-shadow:0 5px 18px #05040b55,inset 0 1px 0 #ffffff12}
+@property --fluid-card-top{syntax:'<color>';inherits:true;initial-value:#ffffff}
+@property --fluid-card-bottom{syntax:'<color>';inherits:true;initial-value:#f5f3f9}
+@property --fluid-cta-top{syntax:'<color>';inherits:true;initial-value:#a28bdf}
+@property --fluid-cta-bottom{syntax:'<color>';inherits:true;initial-value:#624b9e}
+/* Theme changes interpolate the shared palette, not entire live blur layers. */
+html.grit-fluid-ready{transition:--fluid-card-top var(--fluid-theme) ease,--fluid-card-bottom var(--fluid-theme) ease,--fluid-cta-top var(--fluid-theme) ease,--fluid-cta-bottom var(--fluid-theme) ease,background-color var(--fluid-theme) ease}
+body{background-attachment:scroll;text-rendering:auto;transition:color var(--fluid-theme) ease,background-color var(--fluid-theme) ease}
+/* Keep both static backdrop layers; only their opacity changes when switching. */
+body:after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 88% 5%,#4c386f66,transparent 60%),radial-gradient(ellipse at 8% 95%,#53426c55,transparent 55%),linear-gradient(160deg,#171521,#211d30 60%,#28223c)}
+[data-theme=dark] body:after{opacity:1}
+html.grit-fluid-ready body:after{transition:opacity var(--fluid-theme) ease}
+/* Pearl backdrop should stay unchanged underneath the dark overlay. */
+[data-theme=dark] body:before{background-image:var(--fluid-light-backdrop,none);background-size:cover,100% 100%;background-color:#eeedf5}
+.lens,.mobile-topbar,.mobile-nav,.commitment-row-confirm,.aqua-select-panel{background:linear-gradient(145deg,var(--fluid-card-top),var(--fluid-card-bottom));box-shadow:var(--fluid-elevation);backdrop-filter:none;-webkit-backdrop-filter:none}
+.mobile-nav{box-shadow:var(--fluid-nav-shadow)}
+.btn-primary,.timer-done-check{background:linear-gradient(155deg,var(--fluid-cta-top),var(--fluid-cta-bottom))}
+.btn-primary{box-shadow:0 3px 9px var(--accent-glow),inset 0 1px 0 #ffffff44}
+/* Press feedback stays on compositor-friendly transform. No delayed handlers. */
+.btn,.pressable,.mobile-theme-toggle,.compact-header-theme-toggle,.mobile-nav-link,.sidebar-link,.commitment-row-delete,.commitment-calendar-day,.new-commitment-type-option,.commitment-detail-back{transition:transform var(--fluid-release) var(--fluid-ease),color 180ms ease,background-color 180ms ease;transform-origin:center;-webkit-tap-highlight-color:transparent}
+.btn:active:not(:disabled),.pressable:active,.mobile-theme-toggle:active,.compact-header-theme-toggle:active,.mobile-nav-link:active,.sidebar-link:active,.commitment-row-delete:active,.commitment-calendar-day:active,.new-commitment-type-option:active,.commitment-detail-back:active{transform:scale(.975);transition-duration:var(--fluid-press),150ms,150ms}
+.btn:disabled,.btn[aria-disabled=true]{transform:none}
+@media(hover:none){.today-card:hover:not(:active),.commitment-row:hover:not(:active){transform:none}.today-card,.commitment-row{transition:transform var(--fluid-release) var(--fluid-ease)}.today-card:after,.commitment-row:after{display:none}}
+.route-enter{animation:fluid-route-in 210ms var(--fluid-ease) both}
+@keyframes fluid-route-in{from{opacity:.82;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+/* Toggle track interpolates solid colors; thumb slides without a layout update. */
+.settings-switch-track{background:var(--surface-sunk);transition:background-color 200ms ease;box-shadow:inset 0 1px 3px #00000015}
+.settings-switch input:checked+.settings-switch-track{background:var(--accent)}
+.settings-switch-track:before{background:#fff;box-shadow:0 2px 5px #29213e2b;transition:transform 200ms var(--fluid-ease)}
+.settings-switch input:checked+.settings-switch-track:before{transform:translateX(20px)}
+/* Numeric text remains unchanged in the DOM: stable widths, no timer logic changes. */
+.timer-elapsed,.timer-readout-value,.timer-target,.mono,.num{font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1}
+.timer-elapsed,.timer-readout-value{line-height:1.15;display:inline-block}
+/* Remove costly perpetual effects from scrolling surfaces. */
+.sidebar:before,.focus-lens.state-running,.crest-a,.crest-b,.status-pill.tone-accent .bead:after,.today-session-dot.live:after,.timer-state-pill.state-running .bead:after{animation:none;will-change:auto}
+.lens,.mobile-topbar,.mobile-nav,.focus-lens,.focus-lens-water{will-change:auto}
+.mobile-topbar,.mobile-nav{backdrop-filter:none;-webkit-backdrop-filter:none}
+html{scroll-behavior:auto}
+body{font-family:var(--font-sans);line-height:1.5}
+.display,.serif,.timer-elapsed,.timer-readout-value,.mobile-topbar-grit{font-family:var(--font-serif)}
+.display{line-height:1.12;font-weight:560;letter-spacing:-.028em}
+.label{letter-spacing:.065em;font-weight:650}
+.btn,.settings-row-label,.mobile-nav-link{font-family:var(--font-sans)}
+@media(max-width:768px){
+ .mobile-topbar{margin-inline:12px;padding:10px 14px}
+ .app-main{padding-inline:14px}
+ .today-card{gap:12px;padding:14px 16px}
+ .settings-row{gap:12px;padding:13px 16px}
+ .mobile-nav-link,.mobile-nav-link.active{flex:1 1 0;min-width:0;position:relative;z-index:1;padding:7px 2px;min-height:44px;font-size:10px;transition:transform var(--fluid-release) var(--fluid-ease),color 180ms ease,background-color 180ms ease}
+ .mobile-nav-link span,.mobile-nav-link.active span{font-size:10px;line-height:1.2;letter-spacing:0}
+ .mobile-nav.grit-fluid-nav{isolation:isolate;--fluid-nav-index:0;--fluid-nav-count:4}
+ .mobile-nav.grit-fluid-nav:before{content:'';pointer-events:none;position:absolute;z-index:0;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/var(--fluid-nav-count));background:var(--accent-tint);border-radius:18px;transform:translateX(calc(var(--fluid-nav-index)*100%));transition:transform var(--fluid-nav) var(--fluid-ease),background-color 200ms ease}
+ .mobile-nav.grit-fluid-nav .mobile-nav-link,.mobile-nav.grit-fluid-nav .mobile-nav-link.active{background:transparent;box-shadow:none}
+ .mobile-nav.grit-fluid-nav .mobile-nav-link.active{color:var(--accent-deep)}
+}
+@media(prefers-reduced-motion:reduce){html.grit-fluid-ready,html.grit-fluid-ready body:after,body,.btn,.pressable,.mobile-theme-toggle,.compact-header-theme-toggle,.mobile-nav-link,.sidebar-link,.settings-switch-track,.settings-switch-track:before,.mobile-nav.grit-fluid-nav:before{transition:none!important}.route-enter{animation:none!important}.btn:active,.pressable:active,.mobile-nav-link:active,.mobile-theme-toggle:active,.compact-header-theme-toggle:active{transform:none!important}}
+
+:root{--fluid-light-backdrop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 850' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='.7' y2='1'%3E%3Cstop stop-color='%23fff' stop-opacity='.86'/%3E%3Cstop offset='1' stop-color='%23ddd9ed' stop-opacity='.35'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23d8d4e9' stop-opacity='.2'/%3E%3Cstop offset='.58' stop-color='%23fff' stop-opacity='.88'/%3E%3Cstop offset='1' stop-color='%23ddd8ed' stop-opacity='.45'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H400V82C294 69 246 177 110 220C67 233 32 241 0 240Z' fill='url(%23a)' stroke='white' stroke-opacity='.75'/%3E%3Cpath d='M0 850V740C94 731 155 656 226 574C295 494 350 479 400 470V850Z' fill='url(%23b)' stroke='white' stroke-opacity='.75'/%3E%3Cpath d='M67 850C163 807 232 693 307 675C343 665 377 662 400 655V850Z' fill='url(%23a)' stroke='white' stroke-opacity='.6'/%3E%3C/svg%3E"),linear-gradient(160deg,#f8f7fc,#eeedf5 55%,#e8e5f0)}

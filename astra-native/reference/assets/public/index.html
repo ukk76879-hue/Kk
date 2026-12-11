@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/hi/icon.svg" />
+    <link rel="apple-touch-icon" href="/hi/icon.svg" />
+    <link rel="manifest" href="/hi/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Matches theme.css --field-a exactly (the color at the very top of the
+         page background) for each theme, so the OS status bar blends into
+         the app with no visible seam on first paint, before JS runs. -->
+    <meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141519" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Astra — a focused personal commitment and discipline system." />
+    <title>Astra</title>
+<link rel="preload" href="/assets/fraunces-latin-wght-italic-Py8at3oI.woff2" as="font" type="font/woff2" crossorigin>
+    <script>
+      // Light is default; restore the saved theme before first paint.
+      document.documentElement.setAttribute('data-theme', 'light');
+      try {
+        var cachedTheme = window.localStorage.getItem('grit_theme_cache');
+        if (cachedTheme === 'light' || cachedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', cachedTheme);
+        }
+      } catch (e) {
+        // Storage unavailable (private browsing, quota) — fall back to the
+        // default light theme in CSS.
+      }
+    </script>
+    <script type="module" crossorigin src="/assets/index-grit-axiom-polish.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-axiom-polish.css">
+  <!-- GRIT APP LIMITS ASSETS -->
+<link rel="stylesheet" href="/assets/grit-app-limits.css">
+
+    <!-- GRIT FLUID ASSETS START -->
+    <link rel="stylesheet" href="/assets/grit-fluid-v1.css">
+    <script defer src="/assets/grit-fluid-v1.js"></script>
+    <!-- GRIT FLUID ASSETS END -->
+    <!-- GRIT LAYOUT ASSETS -->
+  <link rel="stylesheet" href="/assets/grit-layout-v1.css">
+<!-- GRIT PREMIUM ASSETS -->
+<link rel="stylesheet" href="/assets/grit-premium-v1.css">
+<script src="/assets/grit-premium-v1.js"></script>
+</head>
+  <body>
+    <div id="root"></div>
+<div id="astra-launch" role="status" aria-label="Loading Astra"><span class="astra-star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 C13.4 7.8 16.2 10.6 22 12 C16.2 13.4 13.4 16.2 12 22 C10.6 16.2 7.8 13.4 2 12 C7.8 10.6 10.6 7.8 12 2 Z"/></svg></span><span class="astra-wordmark">Astra</span><span class="astra-tagline">Every promise you keep.</span><span class="astra-progress" aria-hidden="true"><span class="astra-progress-fill"></span></span></div>
+<script>(function(){
+  var root=document.getElementById('root'), splash=document.getElementById('astra-launch');
+  if(!root||!splash)return;
+  var hold=2000,fade=200,started=0,active=false,delay=0,finishTimer=0,watchdog=0,observer;
+  function reduced(){return matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.gritMotion==='off';}
+  function clear(){clearTimeout(delay);clearTimeout(finishTimer);clearTimeout(watchdog);}
+  function hide(){active=false;clear();if(observer)observer.disconnect();splash.hidden=true;splash.classList.remove('astra-running');splash.classList.add('astra-ready');splash.setAttribute('aria-hidden','true');document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('pagehide',hide);}
+  function dismiss(){if(!active)return;active=false;clear();if(observer)observer.disconnect();splash.classList.add('astra-ready');splash.setAttribute('aria-hidden','true');finishTimer=setTimeout(hide,reduced()?0:fade+30);}
+  function check(){if(!active)return;clearTimeout(delay);var remaining=hold-(performance.now()-started);if(remaining>0){delay=setTimeout(check,remaining);return;}if(root.firstElementChild&&!root.querySelector('.app-loading'))dismiss();}
+  function onVisibility(){if(document.hidden)hide();}
+  // The animation starts only once, when this document is first loaded.
+  // Returning to a live WebView never starts a new animation.
+  if(document.hidden){hide();return;}
+  observer=new MutationObserver(function(){if(active&&performance.now()-started>=hold)check();});observer.observe(root,{childList:true,subtree:true});
+  document.addEventListener('visibilitychange',onVisibility);window.addEventListener('pagehide',hide);
+  active=true;splash.hidden=false;splash.classList.remove('astra-ready','astra-running');splash.setAttribute('aria-hidden','false');void splash.offsetWidth;splash.classList.add('astra-running');started=performance.now();check();watchdog=setTimeout(dismiss,10000);
+})();</script>
+  </body>
+</html>

@@ -5,3 +5,7 @@ dist/
 *.keystore
 *.p12
 tests/robolectric/target/
+astra-native/.gradle/
+astra-native/build/
+astra-native/app/build/
+astra-native/local.properties
