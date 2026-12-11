@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
         val systemReduced = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
         setContent {
-            val state by store.state.collectAsState(); val appearance by prefs.appearance.collectAsState()
+            val state by store.state.collectAsStateWithLifecycle(); val appearance by prefs.appearance.collectAsStateWithLifecycle()
             val dark = if (state.loading) prefs.themeCache == "dark" else state.settings.theme == "dark"
             LaunchedEffect(dark, state.loading) { if (!state.loading) { prefs.themeCache = if (dark) "dark" else "light"; applyWindow(dark) } }
             var launching by remember { mutableStateOf(true) }

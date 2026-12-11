@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +42,7 @@ import com.grit.app.nativepreview.ui.*
 @Composable
 fun ProgressScreen() {
     val store = LocalStore.current; val prefs = LocalPrefsStore.current; val c = astraColors(); val motion = LocalMotion.current
-    val s by store.state.collectAsState(); val gp by prefs.progress.collectAsState()
+    val s by store.state.collectAsStateWithLifecycle(); val gp by prefs.progress.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf("all") }
     val compact = gp.layout == "compact"
     val ring: Dp = when (gp.layout) { "compact" -> 76.dp; "standard" -> 104.dp; else -> 128.dp }

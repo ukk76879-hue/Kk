@@ -1,5 +1,18 @@
 # Astra Native 2.0 — foundation and migration handoff
 
+## Phase 5 status (built)
+Optimizations (no change to functionality, visuals, stored data or enforcement):
+- **Glass:** every glass modifier chain is remembered per call site, keyed on its inputs (Kyant `drawBackdrop` creates a new ShapeProvider per call, which re-applied effects and rebuilt RenderEffects on every recomposition — e.g. every second on Today during a timer). Gradient tints are value-equal brushes so keys stay stable. Solid (Off) surfaces are remembered the same way. Shared backdrops unchanged; Off mode records no layers. Lite stays default.
+- **Recomposition:** keyboard detection via `derivedStateOf` (the shell no longer recomposes on every IME animation frame); all store/prefs collectors are lifecycle-aware; static option lists hoisted; `AstraIcon` / `Option` marked immutable. Compose compiler metrics: 161/161 lambdas memoized, unstable arguments 43 of 1,872 (2.3%), all remaining ones lists compared by identity under strong skipping.
+- **Lists:** select-option sheets and the installed-app picker (can be hundreds of rows) are keyed `LazyColumn`s; the wheel picker has stable keys and content types. Today/Commitments remain keyed Columns (few items; keeps glass nodes and their compiled lens shaders alive instead of churning them in a lazy list).
+- **Keyboard / text input:** route content uses `imePadding()`, so focused fields scroll above the keyboard as it animates.
+- **Startup:** `AstraApp` warms DataStore, Room and the store on a background thread while the activity is created.
+- **Main thread:** reminder rescheduling (AlarmManager binder calls, 24 per pending commitment), notch sync and App Limits reset-hour writes moved to IO.
+- **Background:** the 1 s timer tick runs only while Today/Lens is visible; otherwise it sleeps until the target time (same auto-completion). App Limits' 3 s tick skips AppOps and window-root binder calls when no limit is enabled (enforcement unchanged when one is). The focus pill redraws only when its fill moves a pixel and wakes every 0.5–2 s instead of every 0.5 s.
+- **Release build:** R8 (minify, resource shrinking, optimize rules), baseline profile (`baseline-prof.txt`, installed by ProfileInstaller). Preview release is debug-signed for testing.
+
+Measured here: release APK 1,976,963 bytes vs debug 11,446,125 (−83%); single 2.6 MB dex (16,950 methods, 3,130 classes) with `assets/dexopt/baseline.prof`. Build, lint (0 errors) and the 14 parity tests pass. Frame pacing (60/90/120 Hz), startup time, memory and battery need on-device Macrobenchmark/Perfetto runs, not available here.
+
 ## Phase 4 status (built)
 - **Kyant0 AndroidLiquidGlass** (`io.github.kyant0:backdrop:1.0.6`, latest Android release compatible with this toolchain; `shapes:1.2.0`). Toolchain raised for it: Kotlin 2.3.10, AGP 8.13.2, Gradle 8.13, Compose BOM 2026.03.01 (Compose 1.10.6), compileSdk 36 (targetSdk unchanged 35), Room 2.8.4, KSP 2.3.10.
 - **Shared backdrops** (`ui/GlassScaffold.kt`): two `LayerBackdrop`s recorded once per frame — the fixed page background (sampled by cards, buttons, toggles, selectors inside the scrolling content) and page + content (sampled by header, nav, nav indicator, FAB, toast and sheets). Nothing samples its own layer. Sheets now render in-window so they can sample it.

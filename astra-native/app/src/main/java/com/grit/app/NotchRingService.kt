@@ -52,9 +52,17 @@ class NotchRingService : Service() {
             if (!Settings.canDrawOverlays(this@NotchRingService) || !NotchRing.enabled(this@NotchRingService)) { stopSelf(); return }
             val elapsed = base + if (running) max(0L, SystemClock.elapsedRealtime() - anchor) / 1000.0 else 0.0
             val progress = (elapsed / target).coerceIn(0.0, 1.0).toFloat()
-            view?.let { it.progress = progress; it.running = running; it.invalidate() }
+            // Battery: redraw only when the fill moves by at least one pixel (or the state changes),
+            // and wake only as often as that can happen (0.5–2 s while running; 1 s while paused).
+            val v = view; val px = v?.fillPx(progress) ?: -1
+            if (v != null && (px != v.drawnPx || running != v.running || progress >= 1f)) { v.progress = progress; v.running = running; v.drawnPx = px; v.invalidate() }
             if (progress >= 1f) { complete = true; handler.postDelayed({ stopSelf() }, 1500); return }
-            handler.postDelayed(this, if (running) 500 else 1000)
+            val next = if (!running) 1000L else {
+                val perPx = target * 1000.0 / max(1, v?.lineWidthPx() ?: 1)
+                val toComplete = (target - elapsed) * 1000.0
+                minOf(perPx, toComplete).toLong().coerceIn(500L, 2000L)
+            }
+            handler.postDelayed(this, next)
         }
     }
 
@@ -133,7 +141,9 @@ class NotchRingService : Service() {
         private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(1f).toFloat(); color = 0x5522C55E }
         private val line = RectF(); private val done = RectF()
         private val touchSlop = ViewConfiguration.get(c).scaledTouchSlop
-        var progress = 0f; var running = false
+        var progress = 0f; var running = false; var drawnPx = -1
+        fun lineWidthPx() = line.width().toInt().takeIf { it > 0 } ?: (dp(132f))
+        fun fillPx(p: Float) = (p.coerceIn(0f, 1f) * lineWidthPx()).toInt()
         private var downX = 0f; private var downY = 0f; private var startX = 0; private var startY = 0; private var dragging = false
         init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
         override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {

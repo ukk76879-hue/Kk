@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -109,8 +110,12 @@ import kotlin.math.roundToInt
 
 // ---------------------------------------------------------------- surfaces
 
-/** Matte "fluid" surface: 145deg card gradient, soft elevation and the 1px inset highlight. */
-fun Modifier.astraSurface(c: AstraColors, shape: Shape, elevation: Dp = 3.dp, shadowAlpha: Float = .08f): Modifier = this
+/** Matte "fluid" surface: 145deg card gradient, soft elevation and the 1px inset highlight (remembered per call site). */
+@Composable
+fun Modifier.astraSurface(c: AstraColors, shape: Shape, elevation: Dp = 3.dp, shadowAlpha: Float = .08f): Modifier =
+    this.then(remember(c, shape, elevation, shadowAlpha) { Modifier.astraSurfaceUncached(c, shape, elevation, shadowAlpha) })
+
+private fun Modifier.astraSurfaceUncached(c: AstraColors, shape: Shape, elevation: Dp, shadowAlpha: Float): Modifier = this
     .shadow(elevation, shape, clip = false, ambientColor = c.shadow.copy(alpha = shadowAlpha), spotColor = c.shadow.copy(alpha = shadowAlpha))
     .clip(shape)
     .background(cssLinearGradient(145f, c.cardTop, c.cardBottom))
@@ -468,6 +473,7 @@ fun AstraSheet(onDismiss: () -> Unit, title: String? = null, content: @Composabl
     }
 }
 
+@androidx.compose.runtime.Immutable
 data class Option<T>(val value: T, val label: String)
 
 /** `Eo` aqua-select: pill trigger + option sheet. */
@@ -489,8 +495,10 @@ fun <T> SelectField(value: T, options: List<Option<T>>, onChange: (T) -> Unit, l
         AstraIconView(AstraIcons.ChevronDown, c.accentDeep, 14.dp, Modifier.rotate(turn))
     }
     if (open) AstraSheet({ open = false }) {
-        Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            options.forEach { o ->
+        // Lazy + keyed: long lists (24 hours, every commitment) compose only the visible rows.
+        LazyColumn(Modifier.heightIn(max = 360.dp), state = rememberLazyListState(max(0, options.indexOfFirst { it.value == value } - 2)),
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            items(options, key = { it.value.toString() }, contentType = { 0 }) { o ->
                 val sel = o.value == value
                 Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(AstraDimens.radiusMd))
                     .background(if (sel) c.accentTint else Color.Transparent).pressable(label = o.label) { onChange(o.value); open = false }
@@ -544,7 +552,7 @@ fun <T> WheelField(value: T, options: List<Option<T>>, onChange: (T) -> Unit, la
         AstraSheet({ open = false }, title = label) {
             LazyColumn(Modifier.fillMaxWidth().height(220.dp), state = list, contentPadding = PaddingValues(vertical = 88.dp),
                 flingBehavior = rememberSnapFlingBehavior(list)) {
-                itemsIndexed(options) { i, o ->
+                itemsIndexed(options, key = { i, _ -> i }, contentType = { _, _ -> 0 }) { i, o ->
                     val sel = i == centered
                     Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(13.dp)).background(if (sel) c.accentTint else Color.Transparent)
                         .pressable(label = o.label) { scope.launch { list.animateScrollToItem(i) } }, contentAlignment = Alignment.Center) {

@@ -16,7 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,8 +68,8 @@ private class TodayControls(val start: (String, String) -> Unit, val toggle: (St
 @Composable
 fun TodayScreen() {
     val store = LocalStore.current; val prefs = LocalPrefsStore.current
-    val s by store.state.collectAsState(); val now by store.now.collectAsState()
-    val c = astraColors(); val nav = LocalNav.current; val feedback = LocalFeedback.current; val appearance by prefs.appearance.collectAsState()
+    val s by store.state.collectAsStateWithLifecycle(); val now by store.now.collectAsStateWithLifecycle()
+    val c = astraColors(); val nav = LocalNav.current; val feedback = LocalFeedback.current; val appearance by prefs.appearance.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var localError by remember { mutableStateOf<String?>(null) }
     val day = todayKey(s.settings.dailyResetHour, now)

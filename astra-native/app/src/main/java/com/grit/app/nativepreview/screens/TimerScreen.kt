@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +48,7 @@ private val Captions = mapOf("running" to "The current is flowing. Stay in it.",
 @Composable
 fun TimerScreen() {
     val store = LocalStore.current; val nav = LocalNav.current; val c = astraColors(); val scope = rememberCoroutineScope()
-    val s by store.state.collectAsState(); val now by store.now.collectAsState()
+    val s by store.state.collectAsStateWithLifecycle(); val now by store.now.collectAsStateWithLifecycle()
     var confirmStop by remember { mutableStateOf(false) }
     val t = s.timer; val cm = t?.let { x -> s.commitments.firstOrNull { it.id == x.commitmentId } }; val r = t?.let { s.recordFor(it.commitmentId, it.dayDate) }
     if (t == null || cm == null || r == null) {

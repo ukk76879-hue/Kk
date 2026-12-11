@@ -23,9 +23,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -65,15 +66,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.floor
 
+// Static option lists hoisted out of composition (stable instances → selects skip recomposition).
+private val LayoutOptions = listOf(Option("compact", "Compact"), Option("standard", "Standard"), Option("detailed", "Detailed"))
+private val PeriodOptions = listOf(Option(7, "7 days"), Option(14, "14 days"), Option(30, "30 days"))
+private val HeightOptions = listOf(Option("auto", "Auto"), Option("small", "Small"), Option("medium", "Medium"), Option("large", "Large"))
+private val GlassOptions = listOf(Option("off", "Off"), Option("lite", "Lite"), Option("full", "Full"))
+private val IntensityOptions = listOf("minimal", "balanced", "fluid").map { Option(it, it.replaceFirstChar { ch -> ch.uppercase() }) }
+private val HourOptions = (0..23).map { Option(it, hourLabel(it)) }
+private val LimitHourOptions = (0..24).map { Option(it, it.toString()) }
+private val LimitMinuteOptions = (0..59).map { Option(it, it.toString()) }
 private val FrequencyLabels = mapOf("EVERY_1H" to "Every 1 hour", "EVERY_2H" to "Every 2 hours", "EVERY_3H" to "Every 3 hours",
     "EVERY_4H" to "Every 4 hours", "EVERY_5H" to "Every 5 hours")
+private val FrequencyOptions = ReminderFrequencies.map { Option(it, FrequencyLabels.getValue(it)) }
 
 /** `No` Settings screen. */
 @Composable
 fun SettingsScreen() {
     val store = LocalStore.current; val prefs = LocalPrefsStore.current; val c = astraColors(); val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val s by store.state.collectAsState(); val ap by prefs.appearance.collectAsState(); val gp by prefs.progress.collectAsState()
+    val s by store.state.collectAsStateWithLifecycle(); val ap by prefs.appearance.collectAsStateWithLifecycle(); val gp by prefs.progress.collectAsStateWithLifecycle()
     val st = s.settings
     fun update(f: (com.grit.app.nativepreview.data.AppSettings) -> com.grit.app.nativepreview.data.AppSettings) = scope.launch { store.updateSettings(f) }
 
@@ -101,22 +112,22 @@ fun SettingsScreen() {
         Accordion("Appearance") {
             SwitchRow("Dark theme", st.theme == "dark", { on -> update { it.copy(theme = if (on) "dark" else "light") } }, divider = false)
             SettingsRow("Glass") {
-                Segmented(listOf(Option("off", "Off"), Option("lite", "Lite"), Option("full", "Full")), ap.glassMode,
+                Segmented(GlassOptions, ap.glassMode,
                     { prefs.setAppearance(ap.copy(glassMode = it, glass = it != "off")) }, "Glass")
             }
             SwitchRow("Fluid animations", ap.motion, { prefs.setAppearance(ap.copy(motion = it)) })
             SwitchRow("Haptic feedback", ap.haptics, { prefs.setAppearance(ap.copy(haptics = it)) })
             SwitchRow("Celebration effects", ap.celebration, { prefs.setAppearance(ap.copy(celebration = it)) })
             SettingsRow("Animation intensity") {
-                Segmented(listOf("minimal", "balanced", "fluid").map { Option(it, it.replaceFirstChar { ch -> ch.uppercase() }) }, ap.intensity,
+                Segmented(IntensityOptions, ap.intensity,
                     { prefs.setAppearance(ap.copy(intensity = it)) }, "Animation intensity")
             }
-            SettingsRow("Progress layout") { SelectField(gp.layout, listOf(Option("compact", "Compact"), Option("standard", "Standard"), Option("detailed", "Detailed")),
+            SettingsRow("Progress layout") { SelectField(gp.layout, LayoutOptions,
                 { prefs.setProgress(gp.copy(layout = it)) }, "Progress layout") }
-            SettingsRow("Graph period") { SelectField(gp.period, listOf(Option(7, "7 days"), Option(14, "14 days"), Option(30, "30 days")),
+            SettingsRow("Graph period") { SelectField(gp.period, PeriodOptions,
                 { prefs.setProgress(gp.copy(period = it)) }, "Graph period") }
             SwitchRow("Show activity graph", gp.graph, { prefs.setProgress(gp.copy(graph = it)) })
-            SettingsRow("Graph height") { SelectField(gp.height, listOf(Option("auto", "Auto"), Option("small", "Small"), Option("medium", "Medium"), Option("large", "Large")),
+            SettingsRow("Graph height") { SelectField(gp.height, HeightOptions,
                 { prefs.setProgress(gp.copy(height = it)) }, "Graph height") }
         }
         FocusPillSection()
@@ -127,7 +138,7 @@ fun SettingsScreen() {
             SwitchRow("Sound", st.reminderSound, { on -> update { it.copy(reminderSound = on) } })
             SwitchRow("Vibration", st.reminderVibration, { on -> update { it.copy(reminderVibration = on) } }, icon = AstraIcons.Vibration)
             SettingsRow("Reminder frequency", icon = AstraIcons.Clock) {
-                SelectField(st.reminderFrequency, ReminderFrequencies.map { Option(it, FrequencyLabels.getValue(it)) },
+                SelectField(st.reminderFrequency, FrequencyOptions,
                     { f -> update { it.copy(reminderFrequency = f) } }, "Reminder frequency", enabled = st.notificationsEnabled)
             }
             SettingsRow("Send a test reminder") {
@@ -138,7 +149,7 @@ fun SettingsScreen() {
         }
         Accordion("Daily refresh") {
             SettingsRow("Roll over to the next day at", divider = false) {
-                SelectField(st.dailyResetHour, (0..23).map { Option(it, hourLabel(it)) }, { h -> update { it.copy(dailyResetHour = h) } }, "Daily refresh time")
+                SelectField(st.dailyResetHour, HourOptions, { h -> update { it.copy(dailyResetHour = h) } }, "Daily refresh time")
             }
             Note("The app rolls over to the next day at this time instead of midnight. Existing records are never changed.")
         }
@@ -284,8 +295,13 @@ private fun AppLimitsSection() {
                         Txt("Choose an app", AstraType.body(c.ink, 14.sp, FontWeight.SemiBold)); AstraButton("Close", { apps = null }, size = BtnSize.Small, enabled = !busy)
                     }
                     InputBox(search, { search = it }, "Search installed apps", "Search installed apps", false)
-                    Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        list.filter { a -> rows.none { it.packageName == a.packageName } && a.name.lowercase().contains(search.lowercase()) }.forEach { a ->
+                    val filtered = remember(list, rows, search) {
+                        val q = search.lowercase(); val limited = rows.mapTo(HashSet()) { it.packageName }
+                        list.filter { a -> a.packageName !in limited && a.name.lowercase().contains(q) }
+                    }
+                    // Installed apps can number in the hundreds: lazy, keyed by package.
+                    androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 280.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(filtered, key = { it.packageName }, contentType = { 0 }) { a ->
                             Txt(a.name, AstraType.body(c.ink, 14.sp), Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(9.dp))
                                 .pressable(enabled = !busy, label = a.name) { edit(a.packageName, a.name, null, true) }.padding(12.dp))
                         }
@@ -297,9 +313,9 @@ private fun AppLimitsSection() {
                     Txt("Daily limit · $name", AstraType.body(c.ink, 14.sp, FontWeight.SemiBold))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { Txt("Hours", AstraType.body(c.ink, 12.sp))
-                            WheelField(hours, (0..24).map { Option(it, it.toString()) }, { hours = it }, "Hours") }
+                            WheelField(hours, LimitHourOptions, { hours = it }, "Hours") }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { Txt("Minutes", AstraType.body(c.ink, 12.sp))
-                            WheelField(minutes, (0..59).map { Option(it, it.toString()) }, { minutes = it }, "Minutes") }
+                            WheelField(minutes, LimitMinuteOptions, { minutes = it }, "Minutes") }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AstraButton("Cancel", { editing = null }, Modifier.weight(1f), enabled = !busy)
