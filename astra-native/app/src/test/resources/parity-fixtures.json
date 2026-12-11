@@ -1,0 +1,882 @@
+{
+ "now": 1797003000000,
+ "todayKey": [
+  {
+   "h": 0,
+   "v": "2026-12-11"
+  },
+  {
+   "h": 5,
+   "v": "2026-12-11"
+  },
+  {
+   "h": 16,
+   "v": "2026-12-10"
+  },
+  {
+   "h": 23,
+   "v": "2026-12-10"
+  }
+ ],
+ "clock": [
+  {
+   "s": 0,
+   "v": "0:00"
+  },
+  {
+   "s": 0.4,
+   "v": "0:00"
+  },
+  {
+   "s": 59.9,
+   "v": "0:59"
+  },
+  {
+   "s": 60,
+   "v": "1:00"
+  },
+  {
+   "s": 61,
+   "v": "1:01"
+  },
+  {
+   "s": 599,
+   "v": "9:59"
+  },
+  {
+   "s": 3599,
+   "v": "59:59"
+  },
+  {
+   "s": 3600,
+   "v": "1:00:00"
+  },
+  {
+   "s": 3661,
+   "v": "1:01:01"
+  },
+  {
+   "s": 5400,
+   "v": "1:30:00"
+  },
+  {
+   "s": 7199.6,
+   "v": "1:59:59"
+  },
+  {
+   "s": 36000,
+   "v": "10:00:00"
+  },
+  {
+   "s": 90061,
+   "v": "25:01:01"
+  }
+ ],
+ "duration": [
+  {
+   "s": 0,
+   "v": "0m"
+  },
+  {
+   "s": 0.4,
+   "v": "0m"
+  },
+  {
+   "s": 59.9,
+   "v": "1m"
+  },
+  {
+   "s": 60,
+   "v": "1m"
+  },
+  {
+   "s": 61,
+   "v": "1m"
+  },
+  {
+   "s": 599,
+   "v": "10m"
+  },
+  {
+   "s": 3599,
+   "v": "60m"
+  },
+  {
+   "s": 3600,
+   "v": "1h"
+  },
+  {
+   "s": 3661,
+   "v": "1h 1m"
+  },
+  {
+   "s": 5400,
+   "v": "1h 30m"
+  },
+  {
+   "s": 7199.6,
+   "v": "2h"
+  },
+  {
+   "s": 36000,
+   "v": "10h"
+  },
+  {
+   "s": 90061,
+   "v": "25h 1m"
+  }
+ ],
+ "validate": [
+  {
+   "f": {
+    "name": "",
+    "trackingType": "DURATION",
+    "hours": "1",
+    "minutes": "0",
+    "duration": "30",
+    "startDate": "2026-12-11"
+   },
+   "v": {
+    "name": "Commitment name is required."
+   }
+  },
+  {
+   "f": {
+    "name": "Read",
+    "trackingType": "DURATION",
+    "hours": "0",
+    "minutes": "0",
+    "duration": "30",
+    "startDate": "2026-12-11"
+   },
+   "v": {
+    "hours": "Daily target must be greater than zero."
+   }
+  },
+  {
+   "f": {
+    "name": "Read",
+    "trackingType": "DURATION",
+    "hours": "",
+    "minutes": "",
+    "duration": "30",
+    "startDate": "2026-12-11"
+   },
+   "v": {
+    "hours": "Daily target must be greater than zero."
+   }
+  },
+  {
+   "f": {
+    "name": "Read",
+    "trackingType": "DURATION",
+    "hours": "1",
+    "minutes": "75",
+    "duration": "30",
+    "startDate": "2026-12-11"
+   },
+   "v": {
+    "minutes": "Enter a valid duration."
+   }
+  },
+  {
+   "f": {
+    "name": "Read",
+    "trackingType": "DURATION",
+    "hours": "1",
+    "minutes": "0",
+    "duration": "0",
+    "startDate": "2026-12-11"
+   },
+   "v": {
+    "duration": "Duration must be a whole number of at least 1 day."
+   }
+  },
+  {
+   "f": {
+    "name": "Read",
+    "trackingType": "DURATION",
+    "hours": "1",
+    "minutes": "0",
+    "duration": "2.5",
+    "startDate": ""
+   },
+   "v": {
+    "duration": "Duration must be a whole number of at least 1 day.",
+    "startDate": "Start date is required."
+   }
+  },
+  {
+   "f": {
+    "name": "Read",
+    "trackingType": "COMPLETION",
+    "hours": "0",
+    "minutes": "0",
+    "duration": "7",
+    "startDate": "2026-12-11"
+   },
+   "v": {}
+  },
+  {
+   "f": {
+    "name": "Read",
+    "trackingType": "DURATION",
+    "hours": "2",
+    "minutes": "15",
+    "duration": "14",
+    "startDate": "2026-12-11"
+   },
+   "v": {}
+  }
+ ],
+ "build": [
+  {
+   "habit": {
+    "id": "c1",
+    "name": "Study",
+    "dailyTargetSeconds": 5400,
+    "durationDays": 10,
+    "trackingType": "DURATION",
+    "startDate": "2026-12-05",
+    "endDate": "2026-12-14",
+    "createdAt": 1796139000000
+   },
+   "dayRecords": [
+    {
+     "id": "c1_2026-12-05",
+     "commitmentId": "c1",
+     "date": "2026-12-05",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c1_2026-12-06",
+     "commitmentId": "c1",
+     "date": "2026-12-06",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c1_2026-12-07",
+     "commitmentId": "c1",
+     "date": "2026-12-07",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c1_2026-12-08",
+     "commitmentId": "c1",
+     "date": "2026-12-08",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c1_2026-12-09",
+     "commitmentId": "c1",
+     "date": "2026-12-09",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c1_2026-12-10",
+     "commitmentId": "c1",
+     "date": "2026-12-10",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c1_2026-12-11",
+     "commitmentId": "c1",
+     "date": "2026-12-11",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c1_2026-12-12",
+     "commitmentId": "c1",
+     "date": "2026-12-12",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c1_2026-12-13",
+     "commitmentId": "c1",
+     "date": "2026-12-13",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c1_2026-12-14",
+     "commitmentId": "c1",
+     "date": "2026-12-14",
+     "targetSeconds": 5400,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    }
+   ]
+  },
+  {
+   "habit": {
+    "id": "c2",
+    "name": "Walk",
+    "dailyTargetSeconds": 0,
+    "durationDays": 3,
+    "trackingType": "COMPLETION",
+    "startDate": "2026-12-10",
+    "endDate": "2026-12-12",
+    "createdAt": 1796830200000
+   },
+   "dayRecords": [
+    {
+     "id": "c2_2026-12-10",
+     "commitmentId": "c2",
+     "date": "2026-12-10",
+     "targetSeconds": 0,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c2_2026-12-11",
+     "commitmentId": "c2",
+     "date": "2026-12-11",
+     "targetSeconds": 0,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    },
+    {
+     "id": "c2_2026-12-12",
+     "commitmentId": "c2",
+     "date": "2026-12-12",
+     "targetSeconds": 0,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    }
+   ]
+  },
+  {
+   "habit": {
+    "id": "c3",
+    "name": "Edge",
+    "dailyTargetSeconds": 60,
+    "durationDays": 1,
+    "trackingType": "DURATION",
+    "startDate": "2026-12-31",
+    "endDate": "2026-12-31",
+    "createdAt": 1797003000000
+   },
+   "dayRecords": [
+    {
+     "id": "c3_2026-12-31",
+     "commitmentId": "c3",
+     "date": "2026-12-31",
+     "targetSeconds": 60,
+     "elapsedSeconds": 0,
+     "status": "NOT_STARTED"
+    }
+   ]
+  }
+ ],
+ "timer": {
+  "rec": {
+   "id": "c1_2026-12-11",
+   "commitmentId": "c1",
+   "date": "2026-12-11",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 1200,
+   "status": "PARTIAL"
+  },
+  "start": {
+   "id": "current",
+   "commitmentId": "c1",
+   "dayDate": "2026-12-11",
+   "status": "running",
+   "baselineSeconds": 1200,
+   "accumulatedSeconds": 0,
+   "runStartedAt": 1797000600000
+  },
+  "paused": {
+   "id": "current",
+   "commitmentId": "c1",
+   "dayDate": "2026-12-11",
+   "status": "paused",
+   "baselineSeconds": 1200,
+   "accumulatedSeconds": 900,
+   "runStartedAt": null
+  },
+  "afterPause": {
+   "id": "c1_2026-12-11",
+   "commitmentId": "c1",
+   "date": "2026-12-11",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 2100,
+   "status": "PARTIAL"
+  },
+  "resumed": {
+   "id": "current",
+   "commitmentId": "c1",
+   "dayDate": "2026-12-11",
+   "status": "running",
+   "baselineSeconds": 1200,
+   "accumulatedSeconds": 900,
+   "runStartedAt": 1797002400000
+  },
+  "stopped": {
+   "id": "c1_2026-12-11",
+   "commitmentId": "c1",
+   "date": "2026-12-11",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 2700,
+   "status": "PARTIAL"
+  },
+  "totalAtT3": 2700,
+  "cappedAtT3": 2700,
+  "reached": true,
+  "completed": {
+   "id": "c1_2026-12-11",
+   "commitmentId": "c1",
+   "date": "2026-12-11",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 5400,
+   "status": "DONE",
+   "completedAt": 1797003000000
+  },
+  "longRun": {
+   "id": "current",
+   "commitmentId": "c1",
+   "dayDate": "2026-12-11",
+   "status": "running",
+   "baselineSeconds": 5000,
+   "accumulatedSeconds": 0,
+   "runStartedAt": 1797002400000
+  }
+ },
+ "guards": [
+  "This commitment has no scheduled target for today.",
+  "Another timer is already running. Stop it before starting a new one.",
+  "Today’s target is already complete.",
+  "ok"
+ ],
+ "toggle": [
+  {
+   "id": "c1_2026-12-11",
+   "commitmentId": "c1",
+   "date": "2026-12-11",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 1200,
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "c1_2026-12-11",
+   "commitmentId": "c1",
+   "date": "2026-12-11",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 1200,
+   "status": "DONE",
+   "completedAt": 9
+  }
+ ],
+ "mixed": [
+  {
+   "id": "c1_2026-12-05",
+   "commitmentId": "c1",
+   "date": "2026-12-05",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 5400,
+   "status": "DONE",
+   "completedAt": 1796472000000
+  },
+  {
+   "id": "c1_2026-12-06",
+   "commitmentId": "c1",
+   "date": "2026-12-06",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 600,
+   "status": "PARTIAL"
+  },
+  {
+   "id": "c1_2026-12-07",
+   "commitmentId": "c1",
+   "date": "2026-12-07",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 0,
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "c1_2026-12-08",
+   "commitmentId": "c1",
+   "date": "2026-12-08",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 5400,
+   "status": "DONE",
+   "completedAt": 1796893200000
+  },
+  {
+   "id": "c1_2026-12-09",
+   "commitmentId": "c1",
+   "date": "2026-12-09",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 0,
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "c1_2026-12-10",
+   "commitmentId": "c1",
+   "date": "2026-12-10",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 300,
+   "status": "PARTIAL"
+  },
+  {
+   "id": "c1_2026-12-11",
+   "commitmentId": "c1",
+   "date": "2026-12-11",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 0,
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "c1_2026-12-12",
+   "commitmentId": "c1",
+   "date": "2026-12-12",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 0,
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "c1_2026-12-13",
+   "commitmentId": "c1",
+   "date": "2026-12-13",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 0,
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "c1_2026-12-14",
+   "commitmentId": "c1",
+   "date": "2026-12-14",
+   "targetSeconds": 5400,
+   "elapsedSeconds": 0,
+   "status": "NOT_STARTED"
+  }
+ ],
+ "summary": [
+  {
+   "h": 0,
+   "v": {
+    "totalPlanned": 10,
+    "completedDays": 2,
+    "partialDays": 2,
+    "missedDays": 2,
+    "notStartedFuture": 4,
+    "completionPercent": 20,
+    "consistencyPercent": 33
+   }
+  },
+  {
+   "h": 5,
+   "v": {
+    "totalPlanned": 10,
+    "completedDays": 2,
+    "partialDays": 2,
+    "missedDays": 2,
+    "notStartedFuture": 4,
+    "completionPercent": 20,
+    "consistencyPercent": 33
+   }
+  },
+  {
+   "h": 16,
+   "v": {
+    "totalPlanned": 10,
+    "completedDays": 2,
+    "partialDays": 2,
+    "missedDays": 2,
+    "notStartedFuture": 4,
+    "completionPercent": 20,
+    "consistencyPercent": 33
+   }
+  }
+ ],
+ "status": [
+  {
+   "id": "c1_2026-12-05",
+   "none": "DONE",
+   "timed": "DONE",
+   "reset16": "DONE"
+  },
+  {
+   "id": "c1_2026-12-06",
+   "none": "MISSED",
+   "timed": "MISSED",
+   "reset16": "MISSED"
+  },
+  {
+   "id": "c1_2026-12-07",
+   "none": "MISSED",
+   "timed": "MISSED",
+   "reset16": "MISSED"
+  },
+  {
+   "id": "c1_2026-12-08",
+   "none": "COMPLETED_LATE",
+   "timed": "COMPLETED_LATE",
+   "reset16": "COMPLETED_LATE"
+  },
+  {
+   "id": "c1_2026-12-09",
+   "none": "MISSED",
+   "timed": "MISSED",
+   "reset16": "MISSED"
+  },
+  {
+   "id": "c1_2026-12-10",
+   "none": "MISSED",
+   "timed": "MISSED",
+   "reset16": "PARTIAL"
+  },
+  {
+   "id": "c1_2026-12-11",
+   "none": "NOT_STARTED",
+   "timed": "IN_PROGRESS",
+   "reset16": "NOT_STARTED"
+  },
+  {
+   "id": "c1_2026-12-12",
+   "none": "NOT_STARTED",
+   "timed": "NOT_STARTED",
+   "reset16": "NOT_STARTED"
+  },
+  {
+   "id": "c1_2026-12-13",
+   "none": "NOT_STARTED",
+   "timed": "NOT_STARTED",
+   "reset16": "NOT_STARTED"
+  },
+  {
+   "id": "c1_2026-12-14",
+   "none": "NOT_STARTED",
+   "timed": "NOT_STARTED",
+   "reset16": "NOT_STARTED"
+  }
+ ],
+ "weeks": [
+  [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   "2026-12-05"
+  ],
+  [
+   "2026-12-06",
+   "2026-12-07",
+   "2026-12-08",
+   "2026-12-09",
+   "2026-12-10",
+   "2026-12-11",
+   "2026-12-12"
+  ],
+  [
+   "2026-12-13",
+   "2026-12-14",
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "todayItems": [
+  {
+   "timer": null,
+   "status": "NOT_STARTED",
+   "liveElapsed": 0,
+   "remaining": 5400,
+   "percent": 0,
+   "isTimedHere": false
+  },
+  {
+   "timer": {
+    "id": "current",
+    "commitmentId": "c1",
+    "dayDate": "2026-12-11",
+    "status": "running",
+    "baselineSeconds": 300,
+    "accumulatedSeconds": 0,
+    "runStartedAt": 1797002940000
+   },
+   "status": "IN_PROGRESS",
+   "liveElapsed": 360,
+   "remaining": 5040,
+   "percent": 6.666666666666667,
+   "isTimedHere": true
+  },
+  {
+   "timer": {
+    "id": "current",
+    "commitmentId": "c1",
+    "dayDate": "2026-12-11",
+    "status": "paused",
+    "baselineSeconds": 300,
+    "accumulatedSeconds": 30,
+    "runStartedAt": null
+   },
+   "status": "NOT_STARTED",
+   "liveElapsed": 330,
+   "remaining": 5070,
+   "percent": 6.111111111111111,
+   "isTimedHere": true
+  }
+ ],
+ "reminders": [
+  {
+   "c": {
+    "id": "c1",
+    "name": "Study",
+    "dailyTargetSeconds": 5400,
+    "durationDays": 10,
+    "trackingType": "DURATION",
+    "startDate": "2026-12-05",
+    "endDate": "2026-12-14",
+    "createdAt": 1796139000000
+   },
+   "r": {
+    "id": "c1_2026-12-11",
+    "commitmentId": "c1",
+    "date": "2026-12-11",
+    "targetSeconds": 5400,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   "timed": false,
+   "v": {
+    "commitmentId": "c1",
+    "commitmentName": "Study",
+    "type": "NOT_STARTED",
+    "title": "Your commitment is waiting.",
+    "body": "Study — 1h 30m remaining today.",
+    "actionLabel": "Start"
+   }
+  },
+  {
+   "c": {
+    "id": "c1",
+    "name": "Study",
+    "dailyTargetSeconds": 5400,
+    "durationDays": 10,
+    "trackingType": "DURATION",
+    "startDate": "2026-12-05",
+    "endDate": "2026-12-14",
+    "createdAt": 1796139000000
+   },
+   "r": {
+    "id": "c1_2026-12-11",
+    "commitmentId": "c1",
+    "date": "2026-12-11",
+    "targetSeconds": 5400,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   "timed": false,
+   "v": {
+    "commitmentId": "c1",
+    "commitmentName": "Study",
+    "type": "NOT_STARTED",
+    "title": "Your commitment is waiting.",
+    "body": "Study — 1h 30m remaining today.",
+    "actionLabel": "Start"
+   }
+  },
+  {
+   "c": {
+    "id": "c1",
+    "name": "Study",
+    "dailyTargetSeconds": 5400,
+    "durationDays": 10,
+    "trackingType": "DURATION",
+    "startDate": "2026-12-05",
+    "endDate": "2026-12-14",
+    "createdAt": 1796139000000
+   },
+   "r": {
+    "id": "c1_2026-12-11",
+    "commitmentId": "c1",
+    "date": "2026-12-11",
+    "targetSeconds": 5400,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   "timed": true,
+   "v": null
+  },
+  {
+   "c": {
+    "id": "c2",
+    "name": "Walk",
+    "dailyTargetSeconds": 0,
+    "durationDays": 3,
+    "trackingType": "COMPLETION",
+    "startDate": "2026-12-10",
+    "endDate": "2026-12-12",
+    "createdAt": 1796830200000
+   },
+   "r": {
+    "id": "c2_2026-12-11",
+    "commitmentId": "c2",
+    "date": "2026-12-11",
+    "targetSeconds": 0,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   "timed": false,
+   "v": {
+    "commitmentId": "c2",
+    "commitmentName": "Walk",
+    "type": "DEADLINE",
+    "title": "Deadline approaching.",
+    "body": "Walk — not done yet, ends Dec 12.",
+    "actionLabel": "Complete"
+   }
+  },
+  {
+   "c": {
+    "id": "c1",
+    "name": "Study",
+    "dailyTargetSeconds": 5400,
+    "durationDays": 10,
+    "trackingType": "DURATION",
+    "startDate": "2026-12-05",
+    "endDate": "2026-12-12",
+    "createdAt": 1796139000000
+   },
+   "r": {
+    "id": "c1_2026-12-11",
+    "commitmentId": "c1",
+    "date": "2026-12-11",
+    "targetSeconds": 5400,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   "timed": false,
+   "v": {
+    "commitmentId": "c1",
+    "commitmentName": "Study",
+    "type": "DEADLINE",
+    "title": "Deadline approaching.",
+    "body": "Study — 1h 30m remaining, ends Dec 12.",
+    "actionLabel": "Start"
+   }
+  }
+ ]
+}

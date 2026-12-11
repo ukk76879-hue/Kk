@@ -2,9 +2,20 @@ package com.grit.app.nativepreview.data
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 
 /** `grit_premium_appearance_v1` (window.GritPremium). */
@@ -29,44 +40,94 @@ data class ProgressPrefs(
     val height: String = "auto",          // auto | small | medium | large
 )
 
-/** The installed app's localStorage keys, kept as separate preference keys with the same names. */
+/**
+ * DataStore-backed settings: the IndexedDB `settings` record (`app.*` keys) and the web app's
+ * localStorage keys (same names). Values are cached in StateFlows for synchronous UI reads.
+ */
 class LocalPrefs private constructor(context: Context) {
-    private val sp = context.getSharedPreferences("astra_local_storage", Context.MODE_PRIVATE)
+    private val store = context.settingsStore
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private val _appearance = MutableStateFlow(readAppearance())
+    private object K {
+        val appearance = stringPreferencesKey("grit_premium_appearance_v1")
+        val progress = stringPreferencesKey("grit_progress_display_v1")
+        val userName = stringPreferencesKey("grit_user_name")
+        val themeCache = stringPreferencesKey("grit_theme_cache")
+        val reminderIds = stringPreferencesKey("grit_scheduled_reminder_ids")
+        val notifRequested = booleanPreferencesKey("notifications_permission_requested")
+        val legacyImported = booleanPreferencesKey("legacy_import_v1_done")
+        val theme = stringPreferencesKey("app.theme")
+        val notificationsEnabled = booleanPreferencesKey("app.notificationsEnabled")
+        val hasOnboarded = booleanPreferencesKey("app.hasOnboarded")
+        val reminderSound = booleanPreferencesKey("app.reminderSound")
+        val reminderVibration = booleanPreferencesKey("app.reminderVibration")
+        val reminderFrequency = stringPreferencesKey("app.reminderFrequency")
+        val dailyResetHour = intPreferencesKey("app.dailyResetHour")
+    }
+
+    private val initial: Preferences = runBlocking { store.data.first() }   // one small read before the first frame
+    private val _appearance = MutableStateFlow(parseAppearance(initial[K.appearance]))
     val appearance: StateFlow<AppearancePrefs> = _appearance.asStateFlow()
-    private val _progress = MutableStateFlow(readProgress())
+    private val _progress = MutableStateFlow(parseProgress(initial[K.progress]))
     val progress: StateFlow<ProgressPrefs> = _progress.asStateFlow()
+    @Volatile private var name = initial[K.userName] ?: ""
+    @Volatile private var theme = initial[K.themeCache] ?: "light"
 
     var userName: String
-        get() = sp.getString("grit_user_name", "") ?: ""
-        set(v) { sp.edit().putString("grit_user_name", v).apply() }
+        get() = name
+        set(v) { name = v; write { it[K.userName] = v } }
     /** `grit_theme_cache`: read before the first frame. */
     var themeCache: String
-        get() = sp.getString("grit_theme_cache", "light") ?: "light"
-        set(v) { sp.edit().putString("grit_theme_cache", v).apply() }
+        get() = theme
+        set(v) { theme = v; write { it[K.themeCache] = v } }
 
     fun setAppearance(p: AppearancePrefs) {
         _appearance.value = p
-        sp.edit().putString("grit_premium_appearance_v1", JSONObject().put("glass", p.glass).put("motion", p.motion)
-            .put("haptics", p.haptics).put("celebration", p.celebration).put("intensity", p.intensity).toString()).apply()
+        write { it[K.appearance] = JSONObject().put("glass", p.glass).put("motion", p.motion).put("haptics", p.haptics)
+            .put("celebration", p.celebration).put("intensity", p.intensity).toString() }
     }
     fun setProgress(p: ProgressPrefs) {
         _progress.value = p
-        sp.edit().putString("grit_progress_display_v1", JSONObject().put("layout", p.layout).put("period", p.period)
-            .put("graph", p.graph).put("height", p.height).toString()).apply()
+        write { it[K.progress] = JSONObject().put("layout", p.layout).put("period", p.period).put("graph", p.graph).put("height", p.height).toString() }
     }
 
-    private fun json(key: String) = runCatching { JSONObject(sp.getString(key, null) ?: "{}") }.getOrDefault(JSONObject())
-    private fun readAppearance(): AppearancePrefs {
-        val o = json("grit_premium_appearance_v1"); val d = AppearancePrefs()
+    // ---- IndexedDB `settings` record ----
+    suspend fun readSettings(): AppSettings? {
+        val p = store.data.first()
+        if (p[K.hasOnboarded] == null && p[K.theme] == null) return null
+        val d = AppSettings()
+        return AppSettings(p[K.theme] ?: d.theme, p[K.notificationsEnabled] ?: d.notificationsEnabled, p[K.hasOnboarded] ?: d.hasOnboarded,
+            p[K.reminderSound] ?: d.reminderSound, p[K.reminderVibration] ?: d.reminderVibration,
+            p[K.reminderFrequency] ?: d.reminderFrequency, p[K.dailyResetHour] ?: d.dailyResetHour).normalized()
+    }
+    suspend fun writeSettings(s: AppSettings) = store.edit {
+        it[K.theme] = s.theme; it[K.notificationsEnabled] = s.notificationsEnabled; it[K.hasOnboarded] = s.hasOnboarded
+        it[K.reminderSound] = s.reminderSound; it[K.reminderVibration] = s.reminderVibration
+        it[K.reminderFrequency] = s.reminderFrequency; it[K.dailyResetHour] = s.dailyResetHour
+    }
+
+    // ---- reminder bookkeeping (`grit_scheduled_reminder_ids`) ----
+    suspend fun reminderIds(): List<Int> = runCatching {
+        val a = org.json.JSONArray(store.data.first()[K.reminderIds] ?: "[]"); (0 until a.length()).map { a.getInt(it) } }.getOrDefault(emptyList())
+    suspend fun setReminderIds(ids: List<Int>) = store.edit { it[K.reminderIds] = org.json.JSONArray(ids).toString() }
+    suspend fun notificationsRequested() = store.data.first()[K.notifRequested] == true
+    suspend fun setNotificationsRequested() = store.edit { it[K.notifRequested] = true }
+
+    // ---- legacy migration flag ----
+    suspend fun legacyImported() = store.data.first()[K.legacyImported] == true
+    suspend fun setLegacyImported() = store.edit { it[K.legacyImported] = true }
+
+    private fun write(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) { scope.launch { store.edit { block(it) } } }
+
+    private fun parseAppearance(raw: String?): AppearancePrefs {
+        val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = AppearancePrefs()
         fun b(k: String, def: Boolean) = if (o.opt(k) is Boolean) o.getBoolean(k) else def
         val i = o.optString("intensity", d.intensity)
         return AppearancePrefs(b("glass", d.glass), b("motion", d.motion), b("haptics", d.haptics), b("celebration", d.celebration),
             if (i in listOf("minimal", "balanced", "fluid")) i else d.intensity)
     }
-    private fun readProgress(): ProgressPrefs {
-        val o = json("grit_progress_display_v1"); val d = ProgressPrefs()
+    private fun parseProgress(raw: String?): ProgressPrefs {
+        val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = ProgressPrefs()
         val l = o.optString("layout"); val p = o.optInt("period", -1); val h = o.optString("height")
         return ProgressPrefs(if (l in listOf("compact", "standard", "detailed")) l else d.layout, if (p in listOf(7, 14, 30)) p else d.period,
             if (o.opt("graph") is Boolean) o.getBoolean("graph") else true, if (h in listOf("auto", "small", "medium", "large")) h else "auto")

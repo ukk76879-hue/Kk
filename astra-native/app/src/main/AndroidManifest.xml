@@ -1,14 +1,25 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <!-- Completion feedback (220 ms), as the installed app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <!-- Same permissions as the installed app (Capacitor build + blocker, focus pill, app limits). -->
   <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <!-- User-granted special app access (Alarms & reminders); declared by the installed app too. -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:ignore="ProtectedPermissions"/>
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
+  <queries>
+    <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+    <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
+  </queries>
   <application
       android:label="Astra Native Preview"
       android:allowBackup="false"
       android:theme="@style/AppTheme"
       android:icon="@drawable/astra_star"
       android:supportsRtl="true">
-    <!-- configChanges mirrors the Capacitor MainActivity so rotation/theme changes do not
-         recreate the activity; recreation is still handled (cold-only launch state). -->
     <activity
         android:name=".MainActivity"
         android:exported="true"
@@ -20,5 +31,30 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
+
+    <!-- Existing accessibility service (class name kept: com.grit.app.DistractionBlocker). -->
+    <service
+        android:name="com.grit.app.DistractionBlocker"
+        android:exported="true"
+        android:label="Astra Distraction Blocker"
+        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/grit_instagram_blocker"/>
+    </service>
+
+    <!-- Existing focus pill overlay (class name kept: com.grit.app.NotchRingService). -->
+    <service android:name="com.grit.app.NotchRingService" android:exported="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+          android:value="User-enabled live focus timer progress ring around display camera cutout"/>
+    </service>
+
+    <receiver android:name=".platform.ReminderReceiver" android:exported="false"/>
+    <receiver android:name=".platform.ReminderRestoreReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>

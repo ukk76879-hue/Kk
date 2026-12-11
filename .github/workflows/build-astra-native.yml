@@ -1,4 +1,4 @@
-name: Build Astra Native preview (Phase 1)
+name: Build Astra Native preview
 
 on:
   push:
@@ -27,8 +27,8 @@ jobs:
         with:
           packages: "platforms;android-35 build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build and lint debug preview (com.grit.app.nativepreview)
-        run: ./gradlew :app:assembleDebug :app:lintDebug --console=plain
+      - name: Build, lint and parity-test debug preview (com.grit.app.nativepreview)
+        run: ./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: Astra-Native-Foundation-Preview
