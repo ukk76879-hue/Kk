@@ -51,6 +51,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -101,7 +103,7 @@ val LocalShellInsets = staticCompositionLocalOf { ShellInsets(0.dp, 0.dp, 0.dp) 
  * Each route keeps its own saved state (scroll position) while it stays in history.
  */
 @Composable
-fun AstraShell(dark: Boolean, onToggleTheme: () -> Unit, screen: @Composable (route: String) -> Unit) {
+fun AstraShell(dark: Boolean, glass: Boolean, onToggleTheme: () -> Unit, screen: @Composable (route: String) -> Unit) {
     val c = astraColors(); val motion = LocalMotion.current
     var stack by rememberSaveable { mutableStateOf(listOf(Routes.Today)) }
     val route = stack.last()
@@ -142,7 +144,7 @@ fun AstraShell(dark: Boolean, onToggleTheme: () -> Unit, screen: @Composable (ro
             Header(c, route, Modifier.align(Alignment.TopCenter).padding(top = headerTop), dark, onToggleTheme) { nav.go(Routes.Settings) }
             if (route == Routes.Commitments && !keyboard) CommitmentFab(Modifier.align(Alignment.BottomEnd).padding(end = 24.dp,
                 bottom = navBottom + AstraDimens.navHeight + 12.dp)) { nav.go(Routes.New) }
-            if (!keyboard) BottomNav(c, route, Modifier.align(Alignment.BottomCenter).padding(bottom = navBottom), nav::go)
+            if (!keyboard) BottomNav(c, route, glass, Modifier.align(Alignment.BottomCenter).padding(bottom = navBottom), nav::go)
             Toast(toast, Modifier.align(Alignment.BottomCenter).padding(bottom = 86.dp + bottom)) { toast = null }
             Celebration(burst)
         }
@@ -172,7 +174,7 @@ private fun Header(c: AstraColors, route: String, modifier: Modifier, dark: Bool
 }
 
 @Composable
-private fun BottomNav(c: AstraColors, route: String, modifier: Modifier, onSelect: (String) -> Unit) {
+private fun BottomNav(c: AstraColors, route: String, glass: Boolean, modifier: Modifier, onSelect: (String) -> Unit) {
     val motion = LocalMotion.current
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val width = min(AstraDimens.navMaxWidth, maxWidth - AstraDimens.navSideTotal)
@@ -180,8 +182,12 @@ private fun BottomNav(c: AstraColors, route: String, modifier: Modifier, onSelec
         val slot = (width - AstraDimens.navPadding * 2) / Tabs.size
         val x by animateDpAsState(slot * index.coerceAtLeast(0), motion.spec(AstraMotion.NAV_MS), label = "navIndicator")
         val a by animateFloatAsState(if (index >= 0) 1f else 0f, motion.spec(150), label = "navAlpha")
-        Box(Modifier.width(width).height(AstraDimens.navHeight).astraSurface(c, RoundedCornerShape(AstraDimens.navRadius), 6.dp, .11f)
-            .padding(AstraDimens.navPadding)) {
+        val navShape = RoundedCornerShape(AstraDimens.navRadius)
+        // Glass navigation: --grit-glass surface with a 1px highlight border (the app sets backdrop-filter:none on the nav).
+        val surface = if (glass) Modifier.shadow(6.dp, navShape, ambientColor = c.shadow.copy(alpha = .11f), spotColor = c.shadow.copy(alpha = .11f))
+            .clip(navShape).background(if (c.dark) Color(0xF0222329) else Color(0xD6FFFFFF)).border(1.dp, c.highlight, navShape)
+            else Modifier.astraSurface(c, navShape, 6.dp, .11f)
+        Box(Modifier.width(width).height(AstraDimens.navHeight).then(surface).padding(AstraDimens.navPadding)) {
             Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
                 .background(c.accentTint, RoundedCornerShape(AstraDimens.navIndicatorRadius)))
             Row(Modifier.fillMaxSize()) {

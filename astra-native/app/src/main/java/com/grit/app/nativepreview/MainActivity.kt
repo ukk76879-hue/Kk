@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                     when {
                         state.loading -> AppLoading()
                         !state.settings.hasOnboarded -> WelcomeScreen { scope.launch { store.updateSettings { it.copy(hasOnboarded = true) } } }
-                        else -> AstraShell(dark, onToggleTheme = { scope.launch { store.updateSettings { it.copy(theme = if (dark) "light" else "dark") } } }) { route ->
+                        else -> AstraShell(dark, appearance.glass, onToggleTheme = { scope.launch { store.updateSettings { it.copy(theme = if (dark) "light" else "dark") } } }) { route ->
                             when {
                                 route == Routes.Today -> TodayScreen()
                                 route == Routes.Timer -> TimerScreen()
@@ -68,6 +68,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // `resume` listener: reschedule reminders; `visibilitychange`: re-sync the focus pill.
+        AstraStore.get(this).onResume()
     }
 
     override fun onStop() {

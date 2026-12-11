@@ -280,20 +280,6 @@ fun Note(text: String, warning: Boolean = false, modifier: Modifier = Modifier) 
     Txt(text, AstraType.body(if (warning) c.warning else c.muted, 11.sp, lineHeight = 1.45f), modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp))
 }
 
-/**
- * Marks a control that is visible for layout parity but not yet wired to its native service
- * (Phase 3). Shown wherever such a control appears.
- */
-@Composable
-fun NotConnected(what: String, modifier: Modifier = Modifier) {
-    val c = astraColors()
-    Row(modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).clip(RoundedCornerShape(10.dp)).background(c.warning.copy(alpha = .12f))
-        .padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Txt("NOT CONNECTED", AstraType.body(c.warning, 9.sp, FontWeight.Bold, 1.2f).copy(letterSpacing = .1.em), maxLines = 1)
-        Txt(what, AstraType.body(c.muted, 11.sp, lineHeight = 1.35f))
-    }
-}
-
 /** Group heading: label + count chip + fading rule (`.today-group-head`, `.commitments-section-head`). */
 @Composable
 fun GroupHead(title: String, count: Int, modifier: Modifier = Modifier) {
