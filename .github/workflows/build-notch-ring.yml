@@ -1,0 +1,96 @@
+name: Build GRIT Notch Ring APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - GRIT-AXIOM-Theme.apk
+      - NotchRingPlugin.java
+      - NotchRingService.java
+      - patch_bundle.py
+      - build-tools/**
+      - .github/workflows/build-notch-ring.yml
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUILD_TOOLS_VERSION: "35.0.0"
+  PLATFORM: android-35
+  APKTOOL_VERSION: "3.0.3"
+  APKTOOL_SHA256: dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;${{ env.BUILD_TOOLS_VERSION }} platforms;${{ env.PLATFORM }}"
+
+      - name: Install apktool (checksum pinned)
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          curl -fsSL -o "$RUNNER_TEMP/tools/apktool.jar" \
+            "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar"
+          echo "${APKTOOL_SHA256}  $RUNNER_TEMP/tools/apktool.jar" | sha256sum -c -
+
+      - name: Install JS verification deps
+        run: npm ci --no-audit --no-fund
+        working-directory: build-tools
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.GRIT_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.GRIT_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GRIT_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.GRIT_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/signing.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+            echo "SIGN_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            PASS="$KEYSTORE_PASS"; KPASS="${KEY_PASS:-$KEYSTORE_PASS}"
+          else
+            echo "::warning::GRIT_KEYSTORE_BASE64 secret not set. Signing with a throwaway key; the APK cannot update an existing install."
+            PASS="$(openssl rand -base64 24)"; KPASS="$PASS"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias ephemeral -keyalg RSA -keysize 2048 \
+              -validity 365 -dname "CN=GRIT ephemeral CI build" -storepass "$PASS" -keypass "$PASS" >/dev/null
+            echo "SIGN_KEY_ALIAS=ephemeral" >> "$GITHUB_ENV"
+          fi
+          echo "::add-mask::$PASS"; echo "::add-mask::$KPASS"
+          echo "SIGN_KEYSTORE=$KS" >> "$GITHUB_ENV"
+          { echo "SIGN_KEYSTORE_PASS=$PASS"; echo "SIGN_KEY_PASS=$KPASS"; } >> "$GITHUB_ENV"
+
+      - name: Patch, compile, align and sign
+        run: |
+          export BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/$BUILD_TOOLS_VERSION"
+          export ANDROID_JAR="$ANDROID_SDK_ROOT/platforms/$PLATFORM/android.jar"
+          export APKTOOL_JAR="$RUNNER_TEMP/tools/apktool.jar"
+          export OUT="$GITHUB_WORKSPACE/dist/GRIT-Notch-Ring.apk"
+          bash build-tools/build.sh
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/signing.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GRIT-Notch-Ring
+          path: dist/GRIT-Notch-Ring.apk
+          if-no-files-found: error
+          retention-days: 30

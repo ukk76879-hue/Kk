@@ -1,0 +1,11 @@
+// Compile-only stub matching com.getcapacitor.annotation.CapacitorPlugin in GRIT-AXIOM-Theme.apk.
+package com.getcapacitor.annotation;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+
+@Retention(RetentionPolicy.RUNTIME)
+public @interface CapacitorPlugin {
+    String name() default "";
+    int[] requestCodes() default {};
+}
