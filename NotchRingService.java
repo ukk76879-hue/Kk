@@ -48,11 +48,27 @@ public class NotchRingService extends Service {
     }
     private int dp(float d){return Math.round(d*getResources().getDisplayMetrics().density);}
     private Rect cutout(){
-        if(Build.VERSION.SDK_INT<30 || getResources().getConfiguration().orientation!=Configuration.ORIENTATION_PORTRAIT) return null;
-        DisplayCutout c=wm.getMaximumWindowMetrics().getWindowInsets().getDisplayCutout();
-        if(c==null) return null;
-        List<Rect> rects=c.getBoundingRects(); Rect best=null;
-        for(Rect r:rects){ if(r.isEmpty()||r.top>dp(40)||r.width()>dp(100)||r.height()>dp(80)) continue; if(best==null||r.width()*r.height()<best.width()*best.height()) best=new Rect(r); }
+        if(getResources().getConfiguration().orientation!=Configuration.ORIENTATION_PORTRAIT) return null;
+        DisplayCutout c=null;
+        // A Service is a non-visual context: WindowMetrics insets can omit the cutout there,
+        // so read it from the default Display first.
+        if(Build.VERSION.SDK_INT>=29){
+            Display d=((android.hardware.display.DisplayManager)getSystemService(DISPLAY_SERVICE)).getDisplay(Display.DEFAULT_DISPLAY);
+            if(d!=null) c=d.getCutout();
+        }
+        if(c==null && Build.VERSION.SDK_INT>=30){
+            try{ c=wm.getMaximumWindowMetrics().getWindowInsets().getDisplayCutout(); }catch(RuntimeException ignored){}
+        }
+        Rect best=null;
+        if(c!=null){
+            List<Rect> rects=c.getBoundingRects();
+            for(Rect r:rects){ if(r.isEmpty()||r.top>dp(40)||r.width()>dp(100)||r.height()>dp(80)) continue; if(best==null||r.width()*r.height()<best.width()*best.height()) best=new Rect(r); }
+        }
+        if(best==null){
+            // No usable cutout reported: fall back to a small ring at the top centre.
+            int size=dp(22), w=getResources().getDisplayMetrics().widthPixels;
+            best=new Rect((w-size)/2,dp(6),(w+size)/2,dp(6)+size);
+        }
         return best;
     }
     private void attach(){
@@ -64,7 +80,8 @@ public class NotchRingService extends Service {
             PixelFormat.TRANSLUCENT);
         params.gravity=Gravity.TOP|Gravity.LEFT;params.x=hole.left-pad;params.y=hole.top-pad;
         params.alpha=0.76f; // Below Android 12's typical maximum obscuring opacity.
-        params.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        if(Build.VERSION.SDK_INT>=30) params.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        else if(Build.VERSION.SDK_INT>=28) params.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if(Build.VERSION.SDK_INT>=30) {params.setFitInsetsTypes(0); params.setFitInsetsSides(0);}
         view=new RingView(this,pad);
         try{wm.addView(view,params);}catch(RuntimeException ex){view=null;}

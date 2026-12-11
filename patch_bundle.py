@@ -6,7 +6,7 @@ insert='''const gritNotchRing=Qn('NotchRing');
 function useGritNotchRing(loading,timer,records){
  (0,_.useEffect)(()=>{if(loading||!Zn.isNativePlatform())return;let active=true;
  const sync=()=>{if(!active||document.visibilityState==='hidden')return;const row=timer&&records.find(r=>r.commitmentId===timer.commitmentId&&r.date===timer.dayDate);
- const payload=row?{status:timer.status,targetSeconds:row.targetSeconds,baseSeconds:timer.baselineSeconds+timer.accumulatedSeconds,runStartedAt:timer.runStartedAt??0}:{status:'idle'};
+ const payload=row?{status:timer.status,targetSeconds:row.targetSeconds,baseSeconds:(Number(timer.baselineSeconds)||0)+(Number(timer.accumulatedSeconds)||0),runStartedAt:timer.runStartedAt??0}:{status:'idle'};
  gritNotchRing.sync(payload).catch(()=>{});};
  sync(); document.addEventListener('visibilitychange',sync);window.addEventListener('grit-notch-change',sync);
  return()=>{active=false;document.removeEventListener('visibilitychange',sync);window.removeEventListener('grit-notch-change',sync);};

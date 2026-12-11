@@ -2,6 +2,7 @@
 package com.getcapacitor;
 
 public class PluginCall {
+    public JSObject getData() { throw new RuntimeException("stub"); }
     public Boolean getBoolean(String name) { throw new RuntimeException("stub"); }
     public Boolean getBoolean(String name, Boolean def) { throw new RuntimeException("stub"); }
     public Double getDouble(String name) { throw new RuntimeException("stub"); }

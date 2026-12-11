@@ -20,6 +20,10 @@ public class NotchRingPlugin extends Plugin {
         out.put("enabled", enabled()); out.put("permission", Settings.canDrawOverlays(getContext()));
         return out;
     }
+    private static Double num(PluginCall call, String key) {
+        Object v = call.getData().opt(key);
+        return v instanceof Number ? ((Number) v).doubleValue() : null;
+    }
     @PluginMethod public void getState(PluginCall call) { call.resolve(state()); }
     @PluginMethod public void setEnabled(PluginCall call) {
         Context c = getContext(); boolean on = Boolean.TRUE.equals(call.getBoolean("enabled"));
@@ -37,7 +41,8 @@ public class NotchRingPlugin extends Plugin {
         if (!enabled() || !Settings.canDrawOverlays(c) || !(status.equals("running") || status.equals("paused"))) {
             c.stopService(new Intent(c, NotchRingService.class)); call.resolve(); return;
         }
-        Double target = call.getDouble("targetSeconds"), base = call.getDouble("baseSeconds"), epoch = call.getDouble("runStartedAt");
+        // PluginCall.getDouble ignores Long values, and epoch-ms timestamps arrive as Long.
+        Double target = num(call, "targetSeconds"), base = num(call, "baseSeconds"), epoch = num(call, "runStartedAt");
         if (target == null || base == null || !Double.isFinite(target) || !Double.isFinite(base) || target <= 0 || (status.equals("running") && (epoch == null || !Double.isFinite(epoch) || epoch <= 0))) {
             c.stopService(new Intent(c, NotchRingService.class)); call.reject("Invalid timer state"); return;
         }
