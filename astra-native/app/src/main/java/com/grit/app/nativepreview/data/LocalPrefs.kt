@@ -57,6 +57,8 @@ class LocalPrefs private constructor(context: Context) {
         val reminderIds = stringPreferencesKey("grit_scheduled_reminder_ids")
         val notifRequested = booleanPreferencesKey("notifications_permission_requested")
         val legacyImported = booleanPreferencesKey("legacy_import_v1_done")
+        val webviewImported = booleanPreferencesKey("webview_import_v1_done")
+        val webviewAttempts = intPreferencesKey("webview_import_v1_attempts")
         val theme = stringPreferencesKey("app.theme")
         val notificationsEnabled = booleanPreferencesKey("app.notificationsEnabled")
         val hasOnboarded = booleanPreferencesKey("app.hasOnboarded")
@@ -113,6 +115,22 @@ class LocalPrefs private constructor(context: Context) {
     suspend fun setReminderIds(ids: List<Int>) = store.edit { it[K.reminderIds] = org.json.JSONArray(ids).toString() }
     suspend fun notificationsRequested() = store.data.first()[K.notifRequested] == true
     suspend fun setNotificationsRequested() = store.edit { it[K.notifRequested] = true }
+
+    // ---- WebView (Capacitor app) migration ----
+    suspend fun webviewImportDone() = store.data.first()[K.webviewImported] == true
+    suspend fun setWebviewImportDone() = store.edit { it[K.webviewImported] = true }
+    /** Counts an attempt and returns the new count. */
+    suspend fun webviewImportAttempt(): Int { var n = 0; store.edit { n = (it[K.webviewAttempts] ?: 0) + 1; it[K.webviewAttempts] = n }; return n }
+    /** The previous app's localStorage values, written under the same keys and re-read into the caches. */
+    suspend fun importLocalStorage(values: Map<String, String>) {
+        store.edit { p ->
+            values["grit_user_name"]?.let { p[K.userName] = it }; values["grit_theme_cache"]?.let { p[K.themeCache] = it }
+            values["grit_premium_appearance_v1"]?.let { p[K.appearance] = it }; values["grit_progress_display_v1"]?.let { p[K.progress] = it }
+        }
+        values["grit_user_name"]?.let { name = it }; values["grit_theme_cache"]?.let { theme = it }
+        values["grit_premium_appearance_v1"]?.let { _appearance.value = parseAppearance(it) }
+        values["grit_progress_display_v1"]?.let { _progress.value = parseProgress(it) }
+    }
 
     // ---- legacy migration flag ----
     suspend fun legacyImported() = store.data.first()[K.legacyImported] == true

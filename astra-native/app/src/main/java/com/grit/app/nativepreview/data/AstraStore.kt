@@ -70,6 +70,7 @@ class AstraStore private constructor(private val context: Context) {
         try {
             val s = withContext(Dispatchers.IO) {
                 runCatching { LegacyImport.migratePhase2(context, dao, prefs) }   // a bad legacy file must not block startup
+                runCatching { WebViewMigration.runIfNeeded(context, dao, prefs) } // Capacitor app data on update (production)
                 AppState(loading = false, commitments = dao.commitments().map { it.toModel() }, dayRecords = dao.dayRecords().map { it.toModel() },
                     timer = dao.timer()?.toModel(), settings = prefs.readSettings() ?: AppSettings())
             }

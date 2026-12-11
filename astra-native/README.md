@@ -1,5 +1,14 @@
 # Astra Native 2.0 — foundation and migration handoff
 
+## Phase 6 status (release)
+`Astra-Native-2.0.apk`: package `com.grit.app`, versionCode 200 / 2.0, R8 + resource shrinking + baseline profile, APK Signature Scheme v2.
+- **Flavors:** `production` (original package `com.grit.app`, label Astra, `allowBackup=true` as before) and `preview` (`com.grit.app.nativepreview`, side by side, no backup). Launcher entry is an alias named `com.grit.app.MainActivity`, the installed app's component, so home-screen icons survive the update. Service class names unchanged.
+- **Signing:** `SIGN_KEYSTORE`, `SIGN_KEYSTORE_PASS`, `SIGN_KEY_ALIAS`, `SIGN_KEY_PASS` (CI: `GRIT_*` secrets); debug key otherwise. Android installs an update only with the key that signed the installed app; the shipped APK uses the GRIT Notch Ring release key (cert SHA-256 `b9a2eee8…1d89`).
+- **Data migration (update over the Capacitor app):** on first start, if the old WebView data directory exists, a headless WebView at the old origin `https://localhost` reads IndexedDB `the-architect` and localStorage (`assets/webview-migration.js`) and imports it through `LegacyImport` (validated, one transaction, idempotent, up to 3 attempts). The WebView data is never deleted. `parity/migration-test.js` runs the script against the original app's storage code (fake-indexeddb) and writes the fixture used by `NativeServicesParityTest`.
+- **Fix:** a route that leaves history drops its saved state, so New commitment opens empty again (it kept the previous name; the web form remounts).
+- **Cleanup:** removed unused `ui-tooling` deps and duplicate license metadata from the APK. Lint reports no unused resources.
+- **Tests (JVM, Robolectric SDK 34):** `AppRegressionTest` drives the real activity (cold launch ≥ 2 s, onboarding, create/track/pause/resume/stop, completion type, Progress filter, delete, theme, Off/Lite/Full, blocker markers, App Limits, Back, recreation). Robolectric's LEGACY graphics has no `Path.op`, so touches inside continuous-corner (glass) clips never hit there; those clicks use the semantics action and `GlassHitTestNativeTest` checks the same hit test under NATIVE graphics. Not covered here (device needed): real Instagram/YouTube blocking, overlay over other apps, frame pacing, memory, battery, reboot, the real WebView migration.
+
 ## Phase 5 status (built)
 Optimizations (no change to functionality, visuals, stored data or enforcement):
 - **Glass:** every glass modifier chain is remembered per call site, keyed on its inputs (Kyant `drawBackdrop` creates a new ShapeProvider per call, which re-applied effects and rebuilt RenderEffects on every recomposition — e.g. every second on Today during a timer). Gradient tints are value-equal brushes so keys stay stable. Solid (Off) surfaces are remembered the same way. Shared backdrops unchanged; Off mode records no layers. Lite stays default.

@@ -109,9 +109,12 @@ fun AstraShell(dark: Boolean, glass: GlassMode, onToggleTheme: () -> Unit, scree
     val c = astraColors(); val motion = LocalMotion.current
     var stack by rememberSaveable { mutableStateOf(listOf(Routes.Today)) }
     val route = stack.last()
+    val holder = rememberSaveableStateHolder()
+    // A route that leaves the history drops its saved state, so it opens fresh next time (a remounted web route).
+    fun setStack(next: List<String>) { (stack.toSet() - next.toSet()).forEach(holder::removeState); stack = next }
     val nav = remember(stack) {
-        AstraNav(route, { r -> stack = (stack + r).takeLast(50) }, { stack = if (stack.size > 1) stack.dropLast(1) else listOf(Routes.Today) },
-            { r -> stack = stack.dropLast(1) + r })
+        AstraNav(route, { r -> setStack((stack + r).takeLast(50)) }, { setStack(if (stack.size > 1) stack.dropLast(1) else listOf(Routes.Today)) },
+            { r -> setStack(stack.dropLast(1) + r) })
     }
     BackHandler(enabled = route != Routes.Today) { nav.back() }
 
@@ -125,7 +128,6 @@ fun AstraShell(dark: Boolean, glass: GlassMode, onToggleTheme: () -> Unit, scree
     val ime = WindowInsets.ime; val density = LocalDensity.current
     val keyboard by remember(ime, density) { derivedStateOf { ime.getBottom(density) > with(density) { 100.dp.roundToPx() } } }
     val insets = ShellInsets(headerTop + AstraDimens.headerHeight + 14.dp, navBottom + AstraDimens.navHeight + 32.dp, navBottom)
-    val holder = rememberSaveableStateHolder()
 
     var toast by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var burst by remember { mutableIntStateOf(0) }
