@@ -1,5 +1,15 @@
 # Astra Native 2.0 — foundation and migration handoff
 
+## Phase 4 status (built)
+- **Kyant0 AndroidLiquidGlass** (`io.github.kyant0:backdrop:1.0.6`, latest Android release compatible with this toolchain; `shapes:1.2.0`). Toolchain raised for it: Kotlin 2.3.10, AGP 8.13.2, Gradle 8.13, Compose BOM 2026.03.01 (Compose 1.10.6), compileSdk 36 (targetSdk unchanged 35), Room 2.8.4, KSP 2.3.10.
+- **Shared backdrops** (`ui/GlassScaffold.kt`): two `LayerBackdrop`s recorded once per frame — the fixed page background (sampled by cards, buttons, toggles, selectors inside the scrolling content) and page + content (sampled by header, nav, nav indicator, FAB, toast and sheets). Nothing samples its own layer. Sheets now render in-window so they can sample it.
+- **Glass surfaces** (`ui/Glass.kt`, `drawBackdrop` + `lens` / `blur` / `vibrancy` / `Highlight` / `Shadow`): strongest on navigation, header, FAB and buttons; lightest on cards (Lite cards use refraction only, no blur pass). Pearl white veil / matte charcoal tints keep both themes; CTA gradient stays on primary buttons. Toggles use the Kyant LiquidToggle pattern (thumb refracts page + track via a combined backdrop).
+- **Elastic touch** (Kyant InteractiveHighlight behaviour): spring swell (≤4 dp) and damped finger-follow on glass buttons, tabs, selectors and thumbs; off with reduced motion / Fluid animations off.
+- **Appearance › Glass: Off / Lite (default) / Full.** Full adds depth effect, chromatic aberration on bars and stronger refraction. Existing "Glass navigation" choice migrates (on → Lite, off → Off).
+- **Fallbacks:** API 33+ full Kyant lens; API 31–32 Kyant backdrop with vibrancy + blur (the library skips lens below 33); below API 31 solid Off surfaces.
+- The original Pearl page backdrop (static paper-fold SVG over the 160° gradient; matte #141519 in dark) is drawn natively so glass has the original background to refract.
+- Build, lint (0 errors) and the 14 parity tests pass. Not tested on a device (visual tuning, GPU cost and frame pacing need real hardware).
+
 ## Phase 3 status (built)
 - **Storage:** Room `the-architect.db` (tables `commitments`, `dayRecords`, `timerState`, same columns as the IndexedDB stores; schema in `app/schemas`) and DataStore (`astra_settings` for the settings record + localStorage keys; `grit_app_limits_v1_store`; `grit_notch_ring_store`). Every DataStore migrates its SharedPreferences file of the same data automatically. The Phase 2 JSON file is imported once by `LegacyImport` (validated first, one Room transaction, idempotent upserts, count check, source kept as `*.imported`). The same importer accepts the installed app's export format (`version: 1`).
 - **Native services (ports of the installed app's classes, class names kept for update compatibility):** `com.grit.app.DistractionBlocker` (Reels/Shorts, same view ids, debounces, marker channels, same accessibility XML), `com.grit.app.AppLimits` (usage accounting, 3 s enforcement, 5-minute warning, HOME at limit, reset hour), `com.grit.app.NotchRingService` (draggable focus line foreground service).

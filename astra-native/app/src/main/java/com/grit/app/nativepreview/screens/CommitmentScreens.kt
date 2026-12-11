@@ -142,14 +142,8 @@ fun NewCommitmentScreen() {
                     InputBox(name, { name = it }, "e.g. Study Electronics", "Commitment Name", errors["name"] != null)
                 }
                 Field("Tracking Type", null) {
-                    Row(Modifier.clip(RoundedCornerShape(50)).background(c.surfaceSunk).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        listOf(TrackingType.DURATION to "Duration", TrackingType.COMPLETION to "Completion").forEach { (t, l) ->
-                            val on = type == t
-                            Txt(l.uppercase(), AstraType.body(if (on) c.accentDeep else c.muted, 11.sp, FontWeight.Bold, 1.2f).copy(letterSpacing = androidx.compose.ui.unit.TextUnit(.06f, androidx.compose.ui.unit.TextUnitType.Em)),
-                                Modifier.clip(RoundedCornerShape(50)).background(if (on) c.surfaceStrong else Color.Transparent)
-                                    .pressable(role = Role.RadioButton, label = l) { type = t }.padding(horizontal = 16.dp, vertical = 10.dp))
-                        }
-                    }
+                    Segmented(listOf(Option(TrackingType.DURATION, "Duration"), Option(TrackingType.COMPLETION, "Completion")), type, { type = it },
+                        "Tracking Type", uppercase = true)
                 }
                 if (completion) Txt(buildAnnotatedString { append("No timer — just a simple ")
                     withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append("Complete") }; append(" tap once per day.") }.text,

@@ -26,6 +26,7 @@ data class AppearancePrefs(
     val haptics: Boolean = true,
     val celebration: Boolean = false,
     val intensity: String = "balanced",   // minimal | balanced | fluid
+    val glassMode: String = "lite",       // off | lite | full (Phase 4; `glass` kept for compatibility)
 ) {
     /** --grit-motion multiplier. */
     val motionScale: Float get() = when (intensity) { "minimal" -> .55f; "fluid" -> 1.3f; else -> 1f }
@@ -83,8 +84,8 @@ class LocalPrefs private constructor(context: Context) {
 
     fun setAppearance(p: AppearancePrefs) {
         _appearance.value = p
-        write { it[K.appearance] = JSONObject().put("glass", p.glass).put("motion", p.motion).put("haptics", p.haptics)
-            .put("celebration", p.celebration).put("intensity", p.intensity).toString() }
+        write { it[K.appearance] = JSONObject().put("glass", p.glassMode != "off").put("glassMode", p.glassMode).put("motion", p.motion)
+            .put("haptics", p.haptics).put("celebration", p.celebration).put("intensity", p.intensity).toString() }
     }
     fun setProgress(p: ProgressPrefs) {
         _progress.value = p
@@ -123,8 +124,11 @@ class LocalPrefs private constructor(context: Context) {
         val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = AppearancePrefs()
         fun b(k: String, def: Boolean) = if (o.opt(k) is Boolean) o.getBoolean(k) else def
         val i = o.optString("intensity", d.intensity)
-        return AppearancePrefs(b("glass", d.glass), b("motion", d.motion), b("haptics", d.haptics), b("celebration", d.celebration),
-            if (i in listOf("minimal", "balanced", "fluid")) i else d.intensity)
+        val glass = b("glass", d.glass)
+        // Existing "Glass navigation" choice maps to Lite (on) / Off (off) until a mode is chosen.
+        val mode = o.optString("glassMode").takeIf { it in listOf("off", "lite", "full") } ?: if (glass) "lite" else "off"
+        return AppearancePrefs(glass, b("motion", d.motion), b("haptics", d.haptics), b("celebration", d.celebration),
+            if (i in listOf("minimal", "balanced", "fluid")) i else d.intensity, mode)
     }
     private fun parseProgress(raw: String?): ProgressPrefs {
         val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = ProgressPrefs()

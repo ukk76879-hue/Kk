@@ -103,7 +103,7 @@ val LocalShellInsets = staticCompositionLocalOf { ShellInsets(0.dp, 0.dp, 0.dp) 
  * Each route keeps its own saved state (scroll position) while it stays in history.
  */
 @Composable
-fun AstraShell(dark: Boolean, glass: Boolean, onToggleTheme: () -> Unit, screen: @Composable (route: String) -> Unit) {
+fun AstraShell(dark: Boolean, glass: GlassMode, onToggleTheme: () -> Unit, screen: @Composable (route: String) -> Unit) {
     val c = astraColors(); val motion = LocalMotion.current
     var stack by rememberSaveable { mutableStateOf(listOf(Routes.Today)) }
     val route = stack.last()
@@ -127,7 +127,7 @@ fun AstraShell(dark: Boolean, glass: Boolean, onToggleTheme: () -> Unit, screen:
     val feedback = remember { AstraFeedback({ m -> toast = m to ((toast?.second ?: 0) + 1) }, { burst++ }) }
 
     CompositionLocalProvider(LocalNav provides nav, LocalShellInsets provides insets, LocalFeedback provides feedback) {
-        Box(Modifier.fillMaxSize().background(c.fieldA)) {
+        GlassScaffold(glass, content = {
             AnimatedContent(route, transitionSpec = {
                 fadeIn(tween(motion.ms(AstraMotion.ROUTE_MS), easing = AstraMotion.interactionEase)) togetherWith fadeOut(tween(motion.ms(90)))
             }, label = "route") { r ->
@@ -141,10 +141,11 @@ fun AstraShell(dark: Boolean, glass: Boolean, onToggleTheme: () -> Unit, screen:
                     }
                 }
             }
+        }) {
             Header(c, route, Modifier.align(Alignment.TopCenter).padding(top = headerTop), dark, onToggleTheme) { nav.go(Routes.Settings) }
             if (route == Routes.Commitments && !keyboard) CommitmentFab(Modifier.align(Alignment.BottomEnd).padding(end = 24.dp,
                 bottom = navBottom + AstraDimens.navHeight + 12.dp)) { nav.go(Routes.New) }
-            if (!keyboard) BottomNav(c, route, glass, Modifier.align(Alignment.BottomCenter).padding(bottom = navBottom), nav::go)
+            if (!keyboard) BottomNav(c, route, Modifier.align(Alignment.BottomCenter).padding(bottom = navBottom), nav::go)
             Toast(toast, Modifier.align(Alignment.BottomCenter).padding(bottom = 86.dp + bottom)) { toast = null }
             Celebration(burst)
         }
@@ -155,7 +156,7 @@ fun AstraShell(dark: Boolean, glass: Boolean, onToggleTheme: () -> Unit, screen:
 private fun Header(c: AstraColors, route: String, modifier: Modifier, dark: Boolean, onToggleTheme: () -> Unit, onSettings: () -> Unit) {
     Row(
         modifier.padding(horizontal = AstraDimens.headerSide).fillMaxWidth().height(AstraDimens.headerHeight)
-            .astraSurface(c, RoundedCornerShape(AstraDimens.headerRadius), 3.dp, .08f).padding(horizontal = 12.dp, vertical = 3.dp),
+            .barSurface(c, AstraDimens.headerRadius, 3.dp, .08f).padding(horizontal = 12.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically,
@@ -174,7 +175,7 @@ private fun Header(c: AstraColors, route: String, modifier: Modifier, dark: Bool
 }
 
 @Composable
-private fun BottomNav(c: AstraColors, route: String, glass: Boolean, modifier: Modifier, onSelect: (String) -> Unit) {
+private fun BottomNav(c: AstraColors, route: String, modifier: Modifier, onSelect: (String) -> Unit) {
     val motion = LocalMotion.current
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val width = min(AstraDimens.navMaxWidth, maxWidth - AstraDimens.navSideTotal)
@@ -182,21 +183,22 @@ private fun BottomNav(c: AstraColors, route: String, glass: Boolean, modifier: M
         val slot = (width - AstraDimens.navPadding * 2) / Tabs.size
         val x by animateDpAsState(slot * index.coerceAtLeast(0), motion.spec(AstraMotion.NAV_MS), label = "navIndicator")
         val a by animateFloatAsState(if (index >= 0) 1f else 0f, motion.spec(150), label = "navAlpha")
-        val navShape = RoundedCornerShape(AstraDimens.navRadius)
-        // Glass navigation: --grit-glass surface with a 1px highlight border (the app sets backdrop-filter:none on the nav).
-        val surface = if (glass) Modifier.shadow(6.dp, navShape, ambientColor = c.shadow.copy(alpha = .11f), spotColor = c.shadow.copy(alpha = .11f))
-            .clip(navShape).background(if (c.dark) Color(0xF0222329) else Color(0xD6FFFFFF)).border(1.dp, c.highlight, navShape)
-            else Modifier.astraSurface(c, navShape, 6.dp, .11f)
-        Box(Modifier.width(width).height(AstraDimens.navHeight).then(surface).padding(AstraDimens.navPadding)) {
-            Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
-                .background(c.accentTint, RoundedCornerShape(AstraDimens.navIndicatorRadius)))
+        val env = LocalGlass.current
+        Box(Modifier.width(width).height(AstraDimens.navHeight).barSurface(c, AstraDimens.navRadius, 6.dp, .11f).padding(AstraDimens.navPadding)) {
+            // Sliding selection indicator: a glass lens pill (accent tint) over the nav in Lite/Full.
+            val ind = Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
+            if (env.on) Box(ind.glass(env, GlassRole.Control, com.kyant.shapes.RoundedRectangle(AstraDimens.navIndicatorRadius), c, fromContent = true,
+                tint = androidx.compose.ui.graphics.SolidColor(c.accentTint), tintAlpha = if (env.mode == GlassMode.Full) .62f else .78f))
+            else Box(ind.background(c.accentTint, RoundedCornerShape(AstraDimens.navIndicatorRadius)))
             Row(Modifier.fillMaxSize()) {
                 Tabs.forEachIndexed { i, t ->
                     val active = i == index
                     val lift by animateDpAsState(if (active) (-1).dp else 0.dp, motion.spec(160), label = "lift")
                     val tint = if (active) c.accentDeep else c.muted
+                    val elastic = if (env.on) rememberElastic() else null
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().pressable(role = Role.Tab, label = t.label) { onSelect(t.route) }
+                        Modifier.weight(1f).fillMaxHeight().graphicsLayer { if (elastic != null) with(elastic) { apply(.6f) } }.then(elastic?.gesture ?: Modifier)
+                            .pressable(role = Role.Tab, label = t.label, scale = elastic == null) { onSelect(t.route) }
                             .semantics { selected = active }.padding(horizontal = 2.dp, vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                     ) {
@@ -212,8 +214,10 @@ private fun BottomNav(c: AstraColors, route: String, glass: Boolean, modifier: M
 /** `.grit-commitment-fab` */
 @Composable
 private fun CommitmentFab(modifier: Modifier, onClick: () -> Unit) {
-    val c = astraColors()
-    Row(modifier.height(50.dp).astraSurfaceCta(c).pressable(label = "New commitment", onClick = onClick).padding(horizontal = 16.dp),
+    val c = astraColors(); val env = LocalGlass.current; val elastic = if (env.on) rememberElastic() else null
+    val surface = if (env.on) Modifier.glass(env, GlassRole.Bar, com.kyant.shapes.Capsule(), c, fromContent = true,
+        tint = cssLinearGradient(155f, c.ctaTop, c.ctaBottom), tintAlpha = if (env.mode == GlassMode.Full) .8f else .9f, elastic = elastic) else Modifier.astraSurfaceCta(c)
+    Row(modifier.height(50.dp).then(surface).pressable(label = "New commitment", scale = elastic == null, onClick = onClick).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
         AstraIconView(AstraIcons.Plus, c.ctaText, 19.dp)
         Txt("New commitment", AstraType.body(c.ctaText, 13.sp, FontWeight.SemiBold, 1.2f), maxLines = 1)
@@ -231,8 +235,7 @@ private fun Toast(toast: Pair<String, Int>?, modifier: Modifier, onDone: () -> U
     AnimatedVisibility(toast != null, modifier, enter = fadeIn(tween(motion.ms(180))) + slideInVertically(tween(motion.ms(180))) { it / 3 },
         exit = fadeOut(tween(motion.ms(150)))) {
         Txt(toast?.first ?: "", AstraType.body(c.ink, 13.sp, FontWeight.Medium, 1.3f),
-            Modifier.padding(horizontal = 16.dp).graphicsLayer { shadowElevation = 12f; shape = RoundedCornerShape(18.dp); clip = true }
-                .background(c.sheet).border(1.dp, c.divider, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 10.dp))
+            Modifier.padding(horizontal = 16.dp).toastSurface(c).border(1.dp, c.divider, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 10.dp))
     }
 }
 
@@ -263,3 +266,18 @@ fun AppLoading() {
     }
 }
 
+
+/** Fixed chrome surface (header, nav): strongest glass, sampling the scrolling content; solid fluid surface when Off. */
+@Composable
+private fun Modifier.barSurface(c: AstraColors, radius: Dp, elevation: Dp, shadowAlpha: Float): Modifier {
+    val env = LocalGlass.current
+    return if (env.on) this.glass(env, GlassRole.Bar, com.kyant.shapes.RoundedRectangle(radius), c, fromContent = true)
+    else this.astraSurface(c, RoundedCornerShape(radius), elevation, shadowAlpha)
+}
+
+@Composable
+private fun Modifier.toastSurface(c: AstraColors): Modifier {
+    val env = LocalGlass.current
+    return if (env.on) this.glass(env, GlassRole.Sheet, com.kyant.shapes.RoundedRectangle(18.dp), c, fromContent = true)
+    else this.graphicsLayer { shadowElevation = 12f; shape = RoundedCornerShape(18.dp); clip = true }.background(c.sheet)
+}

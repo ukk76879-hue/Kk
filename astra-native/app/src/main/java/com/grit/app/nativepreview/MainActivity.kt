@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(dark, state.loading) { if (!state.loading) { prefs.themeCache = if (dark) "dark" else "light"; applyWindow(dark) } }
             var launching by remember { mutableStateOf(true) }
             val colors = if (dark) AstraDark else AstraLight
+            val glassMode = when (appearance.glassMode) { "off" -> GlassMode.Off; "full" -> GlassMode.Full; else -> GlassMode.Lite }
             // System "Remove animations" and the app's Fluid animations switch both reduce motion.
             val motion = remember(systemReduced, appearance.motion, appearance.intensity) { AstraMotionEnv(systemReduced || !appearance.motion, appearance.motionScale) }
             val view = LocalView.current
@@ -50,8 +51,9 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize()) {
                     when {
                         state.loading -> AppLoading()
-                        !state.settings.hasOnboarded -> WelcomeScreen { scope.launch { store.updateSettings { it.copy(hasOnboarded = true) } } }
-                        else -> AstraShell(dark, appearance.glass, onToggleTheme = { scope.launch { store.updateSettings { it.copy(theme = if (dark) "light" else "dark") } } }) { route ->
+                        !state.settings.hasOnboarded -> GlassScaffold(glassMode, content = {
+                            WelcomeScreen { scope.launch { store.updateSettings { it.copy(hasOnboarded = true) } } } }, chrome = {})
+                        else -> AstraShell(dark, glassMode, onToggleTheme = { scope.launch { store.updateSettings { it.copy(theme = if (dark) "light" else "dark") } } }) { route ->
                             when {
                                 route == Routes.Today -> TodayScreen()
                                 route == Routes.Timer -> TimerScreen()
