@@ -1,5 +1,14 @@
 # Astra Native 2.0 — foundation and migration handoff
 
+## Phase 2 status (built)
+- All screens recreated natively in Compose (no WebView): onboarding, Today, Lens (timer), Commitments, New commitment, Commitment detail, Progress, Shield, Settings. Cards, status pills, focus lenses (water and Pearl ring), inline confirmations, accordions, select bottom sheets, wheel time pickers, platform date picker, toggles, toasts and the compact/standard/detailed Progress layouts.
+- Business logic is a line-for-line Kotlin port of the bundle (`data/Logic.kt`, `data/AstraStore.kt`): same validation messages, timer start/pause/resume/stop, 1 s tick with auto-completion and capped time, day status, summaries, daily refresh hour, completion sound/vibration. The preview keeps its own local data with the original field names; it does not read or change the installed app's data (Phase 4 migration).
+- Local appearance prefs (`grit_premium_appearance_v1`, `grit_progress_display_v1`, `grit_user_name`, `grit_theme_cache`) are honoured: Fluid animations/intensity drive motion, Haptic feedback drives the light tap haptic, Celebration effects drive the completion burst.
+- Fixed header and bottom nav; each route scrolls independently and keeps its scroll position in history. Layouts widen on tablets (Today status card, two-column detail/progress).
+- Cold-only 2 s launch kept; never replayed from recents or resume.
+- **Not connected (labelled "NOT CONNECTED" in the UI):** Instagram/YouTube blockers, per-app limits, focus pill overlay, reminder scheduling + notification permission, test reminder, glass navigation. These need the native services in Phase 3.
+- Not tested on a device.
+
 ## Phase 1 status (built)
 - Builds with JDK 17, Android SDK 35 (build-tools 35.0.0), Gradle 8.9 wrapper, AGP 8.7.2, Kotlin 2.1.0, Compose BOM 2024.12.01: `./gradlew :app:assembleDebug :app:lintDebug` (0 lint errors). CI: `.github/workflows/build-astra-native.yml`.
 - Preview package `com.grit.app.nativepreview`, debug-signed. It installs beside the working app (`com.grit.app`) and cannot replace it or touch its data.

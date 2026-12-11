@@ -2,210 +2,200 @@ package com.grit.app.nativepreview.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.cos
+import kotlin.math.sin
 
-/** Routes of the installed app (hash router), in its nav order; Settings lives in the header. */
-enum class AstraRoute(val label: String, val icon: AstraIcon, val inNav: Boolean) {
-    Today("Today", AstraIcons.Today, true),
-    Commitments("Commitments", AstraIcons.Commitments, true),
-    Progress("Progress", AstraIcons.Progress, true),
-    Shield("Shield", AstraIcons.Shield, true),
-    Settings("Settings", AstraIcons.Gear, false),
+/** Routes of the installed app's hash router. */
+object Routes {
+    const val Today = "today"; const val Timer = "timer"; const val Commitments = "commitments"; const val New = "new-commitment"
+    const val Progress = "progress"; const val Shield = "shield"; const val Settings = "settings"
+    fun detail(id: String) = "commitments/$id"
 }
-private val NavRoutes = AstraRoute.entries.filter { it.inNav }
+private data class NavTab(val route: String, val label: String, val icon: AstraIcon)
+private val Tabs = listOf(NavTab(Routes.Today, "Today", AstraIcons.Today), NavTab(Routes.Commitments, "Commitments", AstraIcons.Commitments),
+    NavTab(Routes.Progress, "Progress", AstraIcons.Progress), NavTab(Routes.Shield, "Shield", AstraIcons.Shield))
+/** NavLink isActive: /commitments/:id and /new-commitment keep their owning tab highlighted only when the path matches. */
+private fun tabIndex(route: String) = Tabs.indexOfFirst { it.route == route }
 
-/** Matte "fluid" surface: 145deg card gradient, soft elevation and the 1px inset highlight. */
-private fun Modifier.astraSurface(c: AstraColors, shape: Shape, elevation: Dp, shadowAlpha: Float): Modifier = this
-    .shadow(elevation, shape, clip = false, ambientColor = c.shadow.copy(alpha = shadowAlpha), spotColor = c.shadow.copy(alpha = shadowAlpha))
-    .clip(shape)
-    .background(cssLinearGradient(145f, c.cardTop, c.cardBottom))
-    .drawWithContent {
-        drawContent()
-        // inset 0 1px 0 #ffffffa0 (light) / inset 0 0 0 1px #ffffff0b (dark)
-        if (c.dark) drawRect(c.highlight.copy(alpha = .043f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-        else drawLine(c.highlight.copy(alpha = .63f), Offset(0f, .5.dp.toPx()), Offset(size.width, .5.dp.toPx()), 1.dp.toPx())
-    }
-
-/** scale(.975) while pressed: 95ms press, 155ms release (fluid tokens); none with reduced motion. */
-@Composable
-private fun Modifier.pressable(reducedMotion: Boolean, label: String, role: Role, onClick: () -> Unit): Modifier {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        if (pressed && !reducedMotion) .975f else 1f,
-        if (reducedMotion) snap() else tween(if (pressed) AstraMotion.PRESS_MS else AstraMotion.RELEASE_MS, easing = AstraMotion.fluidEase),
-        label = "press",
-    )
-    return this.graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(source, indication = null, role = role, onClickLabel = label, onClick = onClick)
+@Stable
+class AstraNav(val current: String, private val push: (String) -> Unit, private val pop: () -> Unit, private val replaceTop: (String) -> Unit) {
+    fun go(route: String) { if (route != current) push(route) }
+    fun back() = pop()
+    fun replace(route: String) = replaceTop(route)
 }
+val LocalNav = staticCompositionLocalOf<AstraNav> { error("no nav") }
 
+/** Insets the screens need to keep content clear of the fixed header and nav. */
+data class ShellInsets(val top: Dp, val bottom: Dp, val navBottom: Dp)
+val LocalShellInsets = staticCompositionLocalOf { ShellInsets(0.dp, 0.dp, 0.dp) }
+
+/**
+ * Fixed header and floating bottom nav over an independently scrolling route area. History is a
+ * saveable stack like the web router; system Back pops it and exits from Today (`Ca`).
+ * Each route keeps its own saved state (scroll position) while it stays in history.
+ */
 @Composable
-fun AstraShell(
-    colors: AstraColors,
-    reducedMotion: Boolean,
-    onToggleTheme: () -> Unit,
-) {
-    var stack by rememberSaveable { androidx.compose.runtime.mutableStateOf(listOf(AstraRoute.Today.name)) }
-    val route = AstraRoute.valueOf(stack.last())
-    fun go(r: AstraRoute) {
-        if (r == route) return
-        // Tabs reset to Today → tab (system Back returns to Today, then exits). Settings stacks on top.
-        stack = if (r.inNav) (if (r == AstraRoute.Today) listOf(r.name) else listOf(AstraRoute.Today.name, r.name)) else stack + r.name
+fun AstraShell(dark: Boolean, onToggleTheme: () -> Unit, screen: @Composable (route: String) -> Unit) {
+    val c = astraColors(); val motion = LocalMotion.current
+    var stack by rememberSaveable { mutableStateOf(listOf(Routes.Today)) }
+    val route = stack.last()
+    val nav = remember(stack) {
+        AstraNav(route, { r -> stack = (stack + r).takeLast(50) }, { stack = if (stack.size > 1) stack.dropLast(1) else listOf(Routes.Today) },
+            { r -> stack = stack.dropLast(1) + r })
     }
-    BackHandler(enabled = stack.size > 1) { stack = stack.dropLast(1) }
+    BackHandler(enabled = route != Routes.Today) { nav.back() }
 
     val top = min(WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), AstraDimens.maxSafeInset)
     val bottom = min(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), AstraDimens.maxSafeInset)
     val headerTop = AstraDimens.headerTop + top
     val navBottom = AstraDimens.navBottom + bottom
+    // Keyboard open: nav and FAB hide (`.grit-keyboard-open`).
+    val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 100.dp
+    val insets = ShellInsets(headerTop + AstraDimens.headerHeight + 14.dp, navBottom + AstraDimens.navHeight + 32.dp, navBottom)
+    val holder = rememberSaveableStateHolder()
 
-    Box(Modifier.fillMaxSize().background(colors.fieldA)) {
-        AnimatedContent(
-            targetState = route,
-            transitionSpec = {
-                val d = if (reducedMotion) 0 else AstraMotion.ROUTE_MS
-                fadeIn(tween(d, easing = AstraMotion.interactionEase)) togetherWith fadeOut(tween(if (reducedMotion) 0 else 90))
-            },
-            label = "route",
-        ) { r ->
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(top = headerTop + AstraDimens.headerHeight + 14.dp, bottom = navBottom + AstraDimens.navHeight + 32.dp)
-                    .padding(horizontal = 16.dp),
-            ) { RoutePlaceholder(r, colors, reducedMotion) }
+    var toast by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var burst by remember { mutableIntStateOf(0) }
+    val feedback = remember { AstraFeedback({ m -> toast = m to ((toast?.second ?: 0) + 1) }, { burst++ }) }
+
+    CompositionLocalProvider(LocalNav provides nav, LocalShellInsets provides insets, LocalFeedback provides feedback) {
+        Box(Modifier.fillMaxSize().background(c.fieldA)) {
+            AnimatedContent(route, transitionSpec = {
+                fadeIn(tween(motion.ms(AstraMotion.ROUTE_MS), easing = AstraMotion.interactionEase)) togetherWith fadeOut(tween(motion.ms(90)))
+            }, label = "route") { r ->
+                holder.SaveableStateProvider(r) {
+                    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                            .padding(top = insets.top, bottom = insets.bottom).padding(horizontal = if (maxWidth > 600.dp) 28.dp else 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.widthIn(max = if (r == Routes.Progress || r == Routes.Today) 980.dp else 760.dp).fillMaxWidth()) { screen(r) }
+                        }
+                    }
+                }
+            }
+            Header(c, route, Modifier.align(Alignment.TopCenter).padding(top = headerTop), dark, onToggleTheme) { nav.go(Routes.Settings) }
+            if (route == Routes.Commitments && !keyboard) CommitmentFab(Modifier.align(Alignment.BottomEnd).padding(end = 24.dp,
+                bottom = navBottom + AstraDimens.navHeight + 12.dp)) { nav.go(Routes.New) }
+            if (!keyboard) BottomNav(c, route, Modifier.align(Alignment.BottomCenter).padding(bottom = navBottom), nav::go)
+            Toast(toast, Modifier.align(Alignment.BottomCenter).padding(bottom = 86.dp + bottom)) { toast = null }
+            Celebration(burst)
         }
-        Header(colors, reducedMotion, route, Modifier.align(Alignment.TopCenter).padding(top = headerTop), onToggleTheme) { go(AstraRoute.Settings) }
-        BottomNav(colors, reducedMotion, route, Modifier.align(Alignment.BottomCenter).padding(bottom = navBottom), ::go)
     }
 }
 
 @Composable
-private fun Header(
-    c: AstraColors, reducedMotion: Boolean, route: AstraRoute, modifier: Modifier,
-    onToggleTheme: () -> Unit, onSettings: () -> Unit,
-) {
-    val shape = RoundedCornerShape(AstraDimens.headerRadius)
+private fun Header(c: AstraColors, route: String, modifier: Modifier, dark: Boolean, onToggleTheme: () -> Unit, onSettings: () -> Unit) {
     Row(
         modifier.padding(horizontal = AstraDimens.headerSide).fillMaxWidth().height(AstraDimens.headerHeight)
-            .astraSurface(c, shape, 3.dp, .08f).padding(horizontal = 12.dp, vertical = 3.dp),
+            .astraSurface(c, RoundedCornerShape(AstraDimens.headerRadius), 3.dp, .08f).padding(horizontal = 12.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AstraIconView(AstraIcons.Star, c.astraInk, 20.dp)
-            BasicText("Astra", style = TextStyle(color = c.astraInk, fontFamily = AstraFonts.Fraunces, fontStyle = FontStyle.Italic,
+            Txt("Astra", TextStyle(color = c.astraInk, fontFamily = AstraFonts.Fraunces, fontStyle = FontStyle.Italic,
                 fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 1.1.em, letterSpacing = (-0.045).em))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            HeaderButton(c, reducedMotion, if (c.dark) AstraIcons.Moon else AstraIcons.Sun, 19.dp,
-                if (c.dark) "Switch to Daylight theme" else "Switch to Deep theme", active = false, onToggleTheme)
-            HeaderButton(c, reducedMotion, AstraIcons.Gear, 20.dp, "Settings", active = route == AstraRoute.Settings, onSettings)
+            IconCircleButton(if (dark) AstraIcons.Moon else AstraIcons.Sun, if (dark) "Switch to Daylight theme" else "Switch to Deep theme",
+                onToggleTheme, iconSize = 19.dp)
+            IconCircleButton(AstraIcons.Gear, "Settings", onSettings,
+                background = if (route == Routes.Settings) androidx.compose.ui.graphics.SolidColor(c.accentTint) else null)
         }
     }
 }
 
 @Composable
-private fun HeaderButton(c: AstraColors, reducedMotion: Boolean, icon: AstraIcon, size: Dp, label: String, active: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.size(AstraDimens.touch).clip(CircleShape)
-            .background(if (active) c.accentTint else androidx.compose.ui.graphics.Color.Transparent)
-            .pressable(reducedMotion, label, Role.Button, onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { AstraIconView(icon, c.accentDeep, size) }
-}
-
-@Composable
-private fun BottomNav(c: AstraColors, reducedMotion: Boolean, route: AstraRoute, modifier: Modifier, onSelect: (AstraRoute) -> Unit) {
+private fun BottomNav(c: AstraColors, route: String, modifier: Modifier, onSelect: (String) -> Unit) {
+    val motion = LocalMotion.current
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val width = min(AstraDimens.navMaxWidth, maxWidth - AstraDimens.navSideTotal)
-        val shape = RoundedCornerShape(AstraDimens.navRadius)
-        val index = NavRoutes.indexOf(route)
-        val slot = (width - AstraDimens.navPadding * 2) / NavRoutes.size
-        val spec = if (reducedMotion) snap<Dp>() else tween(AstraMotion.NAV_MS, easing = AstraMotion.fluidEase)
-        val indicatorX by animateDpAsState(slot * index.coerceAtLeast(0), spec, label = "navIndicator")
-        val indicatorAlpha by animateFloatAsState(if (index >= 0) 1f else 0f, if (reducedMotion) snap() else tween(150), label = "navIndicatorAlpha")
-        Box(Modifier.width(width).height(AstraDimens.navHeight).astraSurface(c, shape, 6.dp, .11f).padding(AstraDimens.navPadding)) {
-            // Sliding active pill (.grit-fluid-nav:before).
-            Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(indicatorX.roundToPx(), 0) }.width(slot).fillMaxHeight()
-                .graphicsLayer { alpha = indicatorAlpha }
+        val index = tabIndex(route)
+        val slot = (width - AstraDimens.navPadding * 2) / Tabs.size
+        val x by animateDpAsState(slot * index.coerceAtLeast(0), motion.spec(AstraMotion.NAV_MS), label = "navIndicator")
+        val a by animateFloatAsState(if (index >= 0) 1f else 0f, motion.spec(150), label = "navAlpha")
+        Box(Modifier.width(width).height(AstraDimens.navHeight).astraSurface(c, RoundedCornerShape(AstraDimens.navRadius), 6.dp, .11f)
+            .padding(AstraDimens.navPadding)) {
+            Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
                 .background(c.accentTint, RoundedCornerShape(AstraDimens.navIndicatorRadius)))
             Row(Modifier.fillMaxSize()) {
-                NavRoutes.forEach { r ->
-                    val active = r == route
-                    val lift by animateDpAsState(if (active) (-1).dp else 0.dp, if (reducedMotion) snap() else tween(160, easing = AstraMotion.fluidEase), label = "lift")
+                Tabs.forEachIndexed { i, t ->
+                    val active = i == index
+                    val lift by animateDpAsState(if (active) (-1).dp else 0.dp, motion.spec(160), label = "lift")
                     val tint = if (active) c.accentDeep else c.muted
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(AstraDimens.navIndicatorRadius))
-                            .pressable(reducedMotion, r.label, Role.Tab) { onSelect(r) }
-                            .semantics { selected = active }
-                            .padding(horizontal = 2.dp, vertical = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                        Modifier.weight(1f).fillMaxHeight().pressable(role = Role.Tab, label = t.label) { onSelect(t.route) }
+                            .semantics { selected = active }.padding(horizontal = 2.dp, vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                     ) {
-                        AstraIconView(r.icon, tint, 20.dp, Modifier.offset { androidx.compose.ui.unit.IntOffset(0, lift.roundToPx()) })
-                        BasicText(r.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = tint,
-                            fontFamily = AstraFonts.Inter, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, lineHeight = 1.2.em))
+                        AstraIconView(t.icon, tint, 20.dp, Modifier.offset { IntOffset(0, lift.roundToPx()) })
+                        Txt(t.label, AstraType.body(tint, 10.sp, FontWeight.SemiBold, 1.2f), maxLines = 1)
                     }
                 }
             }
@@ -213,36 +203,57 @@ private fun BottomNav(c: AstraColors, reducedMotion: Boolean, route: AstraRoute,
     }
 }
 
-/**
- * Phase 1 only: each route shows that it is not migrated yet. No sample or fake data is shown;
- * the real screens are ported from the installed app in Phase 2.
- */
+/** `.grit-commitment-fab` */
 @Composable
-private fun RoutePlaceholder(r: AstraRoute, c: AstraColors, reducedMotion: Boolean) {
-    BasicText(r.label, style = TextStyle(color = c.ink, fontFamily = AstraFonts.Fraunces, fontWeight = FontWeight.SemiBold,
-        fontSize = 30.sp, lineHeight = 1.15.em, letterSpacing = (-0.02).em))
-    Spacer(Modifier.height(14.dp))
-    Column(
-        Modifier.fillMaxWidth().astraSurface(c, RoundedCornerShape(AstraDimens.radiusLg), 3.dp, .08f).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BasicText("NATIVE FOUNDATION PREVIEW", style = TextStyle(color = c.faint, fontFamily = AstraFonts.Inter,
-            fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = .09.em))
-        BasicText("This screen has not been migrated yet. Use the installed Astra app for your commitments, timer, blockers and limits.",
-            style = TextStyle(color = c.muted, fontFamily = AstraFonts.Inter, fontSize = 14.sp, lineHeight = 1.45.em))
-        if (r == AstraRoute.Settings) {
-            Spacer(Modifier.height(4.dp))
-            FactRow(c, "Theme", if (c.dark) "Deep" else "Daylight")
-            FactRow(c, "Reduced motion", if (reducedMotion) "On (system)" else "Off")
-            FactRow(c, "Package", "com.grit.app.nativepreview")
+private fun CommitmentFab(modifier: Modifier, onClick: () -> Unit) {
+    val c = astraColors()
+    Row(modifier.height(50.dp).astraSurfaceCta(c).pressable(label = "New commitment", onClick = onClick).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        AstraIconView(AstraIcons.Plus, c.ctaText, 19.dp)
+        Txt("New commitment", AstraType.body(c.ctaText, 13.sp, FontWeight.SemiBold, 1.2f), maxLines = 1)
+    }
+}
+private fun Modifier.astraSurfaceCta(c: AstraColors) = this
+    .graphicsLayer { shadowElevation = 8f; shape = RoundedCornerShape(28.dp); clip = true }
+    .background(cssLinearGradient(155f, c.ctaTop, c.ctaBottom), RoundedCornerShape(28.dp))
+
+/** `GritPremium.toast`: 2.3 s status pill above the nav. */
+@Composable
+private fun Toast(toast: Pair<String, Int>?, modifier: Modifier, onDone: () -> Unit) {
+    val c = astraColors(); val motion = LocalMotion.current
+    LaunchedEffect(toast?.second) { if (toast != null) { delay(2300); onDone() } }
+    AnimatedVisibility(toast != null, modifier, enter = fadeIn(tween(motion.ms(180))) + slideInVertically(tween(motion.ms(180))) { it / 3 },
+        exit = fadeOut(tween(motion.ms(150)))) {
+        Txt(toast?.first ?: "", AstraType.body(c.ink, 13.sp, FontWeight.Medium, 1.3f),
+            Modifier.padding(horizontal = 16.dp).graphicsLayer { shadowElevation = 12f; shape = RoundedCornerShape(18.dp); clip = true }
+                .background(c.sheet).border(1.dp, c.divider, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 10.dp))
+    }
+}
+
+/** `GritPremium.celebrate`: 12 particles, 650 ms; only with Fluid animations + Celebration effects and no reduced motion. */
+@Composable
+private fun Celebration(trigger: Int) {
+    val c = astraColors(); val motion = LocalMotion.current
+    val t = remember { Animatable(1f) }
+    LaunchedEffect(trigger) { if (trigger > 0 && !motion.reduced) { t.snapTo(0f); t.animateTo(1f, tween(650)) } }
+    if (t.value >= 1f) return
+    val d = LocalDensity.current
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val o = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * .4f); val p = 1 - (1 - t.value) * (1 - t.value)
+        for (i in 0 until 12) {
+            val a = i * Math.PI / 6
+            drawCircle(c.accent.copy(alpha = 1f - t.value), with(d) { 3.dp.toPx() },
+                o + androidx.compose.ui.geometry.Offset((cos(a) * with(d) { 115.dp.toPx() } * p).toFloat(), (sin(a) * with(d) { 95.dp.toPx() } * p).toFloat()))
         }
     }
 }
 
+/** Loading state of the app (`.app-loading`). */
 @Composable
-private fun FactRow(c: AstraColors, label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        BasicText(label, style = TextStyle(color = c.ink, fontFamily = AstraFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp))
-        BasicText(value, style = TextStyle(color = c.muted, fontFamily = AstraFonts.Inter, fontSize = 14.sp))
+fun AppLoading() {
+    val c = astraColors()
+    Box(Modifier.fillMaxSize().background(cssLinearGradient(145f, c.launchStart, c.launchEnd)), contentAlignment = Alignment.Center) {
+        Txt("LOADING…", AstraType.body(c.muted, 12.sp, FontWeight.Medium).copy(letterSpacing = .1.em))
     }
 }
+

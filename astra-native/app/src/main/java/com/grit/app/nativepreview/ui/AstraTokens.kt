@@ -33,7 +33,7 @@ data class AstraColors(
     val accentSoft: Color, val accentTint: Color, val accentWash: Color,
     val cta: Color, val ctaText: Color, val ctaTop: Color, val ctaBottom: Color,
     // Status
-    val positive: Color, val warning: Color, val danger: Color,
+    val positive: Color, val warning: Color, val danger: Color, val dangerSoft: Color,
     val divider: Color, val highlight: Color,
     // Brand and launch
     val astraInk: Color, val astraTag: Color,
@@ -53,7 +53,7 @@ val AstraLight = AstraColors(
     accent = Color(0xFF7961C3), accentBright = Color(0xFFA58AE8), accentDeep = Color(0xFF6047AE),
     accentSoft = Color(0xFFDED4F6), accentTint = Color(0xFFEAE3FA), accentWash = Color(0xFFF3EFFC),
     cta = Color(0xFF745BB6), ctaText = Color(0xFFFFFFFF), ctaTop = Color(0xFFA28BDF), ctaBottom = Color(0xFF624B9E),
-    positive = Color(0xFF16A58C), warning = Color(0xFFD79A52), danger = Color(0xFFD9694E),
+    positive = Color(0xFF16A58C), warning = Color(0xFFD79A52), danger = Color(0xFFD9694E), dangerSoft = Color(0x24D9694E),
     divider = Color(0x1B7561A5), highlight = Color(0xFFFFFFFF),
     astraInk = Color(0xFF7052AE), astraTag = Color(0xFF70677D),
     launchStart = Color(0xFFFCFBFF), launchEnd = Color(0xFFE7DEF6),
@@ -71,7 +71,7 @@ val AstraDark = AstraColors(
     accent = Color(0xFFB29AE4), accentBright = Color(0xFFD0BDF2), accentDeep = Color(0xFFC4AFEA),
     accentSoft = Color(0xFF484052), accentTint = Color(0xFF36313F), accentWash = Color(0xFF292631),
     cta = Color(0xFFB29AE4), ctaText = Color(0xFF17131E), ctaTop = Color(0xFFBDA7E9), ctaBottom = Color(0xFFAB94D9),
-    positive = Color(0xFF43DCAE), warning = Color(0xFFE5B56A), danger = Color(0xFFFF8A6B),
+    positive = Color(0xFF43DCAE), warning = Color(0xFFE5B56A), danger = Color(0xFFFF8A6B), dangerSoft = Color(0x29FF8A6B),
     divider = Color(0x18FFFFFF), highlight = Color(0x14FFFFFF),
     astraInk = Color(0xFFBBA6EB), astraTag = Color(0xFFAAA4B6),
     launchStart = Color(0xFF191820), launchEnd = Color(0xFF252331),
@@ -105,6 +105,7 @@ object AstraMotion {
     val interactionEase = CubicBezierEasing(.22f, .72f, .25f, 1f)    // --grit-interaction-ease
     val launchTurnEase = CubicBezierEasing(.4f, 0f, .2f, 1f)         // astra-launch-turn
     val launchOutEase = CubicBezierEasing(.22f, 1f, .36f, 1f)        // splash fade / word-in
+    val liquidEase = CubicBezierEasing(.2f, .75f, .25f, 1f)          // --ease-liquid / --ease-settle
     const val NAV_MS = 230                                           // --fluid-nav
     const val PRESS_MS = 95                                          // --fluid-press
     const val RELEASE_MS = 155                                       // --fluid-release
@@ -128,10 +129,11 @@ object AstraFonts {
         variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
     )
     val Fraunces = FontFamily(
-        fraunces(400, false), fraunces(600, false), fraunces(700, false),
-        fraunces(400, true), fraunces(600, true), fraunces(700, true),
+        fraunces(380, false), fraunces(400, false), fraunces(500, false), fraunces(550, false), fraunces(560, false),
+        fraunces(600, false), fraunces(650, false), fraunces(700, false),
+        fraunces(400, true), fraunces(500, true), fraunces(700, true),
     )
-    val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700))
+    val Inter = FontFamily(inter(400), inter(500), inter(600), inter(650), inter(700), inter(750))
 }
 
 val LocalAstraColors = staticCompositionLocalOf { AstraLight }
