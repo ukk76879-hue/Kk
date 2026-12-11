@@ -22,7 +22,7 @@ if (!initText('Zn').includes('Capacitor')) fail('Zn is not the Capacitor global'
 if (initText('gritNotchRing') !== "Qn('NotchRing')") fail('gritNotchRing init mismatch');
 
 // Every identifier referenced inside the injected functions must resolve (no new globals).
-const allowedGlobals = new Set(['document', 'window', 'Event', 'Boolean']);
+const allowedGlobals = new Set(['document', 'window', 'Event', 'Boolean', 'Number']);
 for (const scope of manager.scopes) {
   const block = scope.block;
   const owner = block.id?.name || '';
