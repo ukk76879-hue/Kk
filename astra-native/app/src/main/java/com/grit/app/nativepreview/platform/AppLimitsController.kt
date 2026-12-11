@@ -12,7 +12,8 @@ import kotlinx.coroutines.withContext
 /** Native replacement for AppLimitsPlugin (listApps / getState / save / remove / openPermission). */
 object AppLimitsController {
     @Immutable data class App(val packageName: String, val name: String)
-    @Immutable data class Limit(val packageName: String, val name: String, val minutes: Int, val enabled: Boolean, val eligible: Boolean, val usedSeconds: Long?)
+    @Immutable data class Limit(val packageName: String, val name: String, val minutes: Int, val enabled: Boolean, val eligible: Boolean, val usedSeconds: Long?,
+                                val blockedUntil: Long? = null)
     @Immutable data class State(val limits: List<Limit>, val usageAccess: Boolean, val usageAvailable: Boolean, val accessibility: Boolean,
                                 val serviceConnected: Boolean, val resetHour: Int)
 
@@ -29,7 +30,8 @@ object AppLimitsController {
         val all = AppLimits.limits(c); val now = System.currentTimeMillis(); val access = AppLimits.usageAllowed(c)
         val used = if (access) runCatching { AppLimits.usage(c, AppLimits.keys(all), now) }.getOrNull() else null
         val rows = AppLimits.keys(all).mapNotNull { pkg -> all.optJSONObject(pkg)?.let { l ->
-            Limit(pkg, label(c, pkg), l.optInt("minutes"), l.optBoolean("enabled"), AppLimits.eligible(c, pkg), used?.let { (it[pkg] ?: 0L) / 1000 })
+            Limit(pkg, label(c, pkg), l.optInt("minutes"), l.optBoolean("enabled"), AppLimits.eligible(c, pkg),
+                used?.let { AppLimits.usedToday(c, pkg, now, it[pkg] ?: 0L) / 1000 }, AppLimits.blockedUntil(c, pkg, now))
         } }
         State(rows, access, used != null, AppLimits.accessibilityEnabled(c), AppLimits.connected(), AppLimits.resetHour(c))
     }

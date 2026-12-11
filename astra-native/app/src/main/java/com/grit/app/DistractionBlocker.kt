@@ -1,58 +1,86 @@
 package com.grit.app
 
 import android.accessibilityservice.AccessibilityService
-import android.app.NotificationManager
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.text.TextUtils
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.grit.app.nativepreview.platform.Blockers
 
 /**
- * Kotlin port of the installed app's DistractionBlocker (decompiled from its dex), unchanged in
- * behaviour, and keeping the class name `com.grit.app.DistractionBlocker` so the user's existing
- * accessibility grant stays valid when shipped under the original package:
- *  - only Instagram and YouTube windows are inspected (plus app-limit packages added by AppLimits);
+ * The installed app's DistractionBlocker (class name kept, so the existing accessibility grant stays
+ * valid) with App Limits sharing the same service:
+ *  - only Instagram and YouTube windows are inspected for Reels/Shorts (plus app-limit packages,
+ *    which AppLimits adds to the filter and handles itself — the two features are independent);
  *  - a blocker is off while its silent marker channel `grit-blocker-<app>-disabled` exists;
- *  - Reels/Shorts are detected by visible view ids, then BACK is performed, debounced 200 ms
- *    (Instagram) / 750 ms (YouTube); Instagram is re-checked 400 ms later.
+ *  - Reels/Shorts are detected by visible view ids of the active window, re-read from the app
+ *    (`refresh`) so a node cached from a closing screen never triggers BACK;
+ *  - after a BACK the next one waits for the screen transition (Instagram 400 ms, YouTube 750 ms),
+ *    so a closing player never causes a second BACK into normal content; instead of dropping the
+ *    events inside that window (the old debounce), a re-check runs when it ends;
+ *  - after each event up to three trailing re-checks run 400 ms apart (both apps), and they
+ *    continue while Reels/Shorts stay visible, so content that appears without a further event,
+ *    or a BACK the app swallowed, is still caught.
  */
-open class DistractionBlocker : AccessibilityService(), Runnable {
+open class DistractionBlocker : AccessibilityService() {
+    private val handler = Handler(Looper.getMainLooper())
     private var lastBack = 0L
-    private val retryHandler = Handler(Looper.getMainLooper())
+    private var idleChecks = 0
+    private val recheck = Runnable { idleChecks++; check() }
 
-    override fun onServiceConnected() { super.onServiceConnected(); AppLimits.attach(this) }
-
-    private fun hasVisible(root: AccessibilityNodeInfo, id: String): Boolean =
-        root.findAccessibilityNodeInfosByViewId(id)?.any { it != null && it.isVisibleToUser } == true
-
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        retryHandler.removeCallbacks(this)
-        val root = rootInActiveWindow ?: return
-        val pkg = root.packageName
-        val youtube: Boolean; val marker: String
-        when {
-            TextUtils.equals(pkg, INSTAGRAM) -> { youtube = false; marker = "grit-blocker-instagram-disabled" }
-            TextUtils.equals(pkg, YOUTUBE) -> { youtube = true; marker = "grit-blocker-youtube-disabled" }
-            else -> return
-        }
-        val nm = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager
-        if (nm != null && nm.getNotificationChannel(marker) != null) return
-        if (!youtube) retryHandler.postDelayed(this, 400)
-        val now = SystemClock.uptimeMillis()
-        if (now - lastBack < if (youtube) 750 else 200) return
-        val ids = if (youtube) YOUTUBE_IDS else INSTAGRAM_IDS
-        if (ids.any { hasVisible(root, it) }) { lastBack = now; performGlobalAction(GLOBAL_ACTION_BACK) }
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        lastBack = 0L; handler.removeCallbacks(recheck)
+        Blockers.invalidate()          // reconnect (crash, update, toggle): re-read the switches
+        AppLimits.attach(this)
     }
 
-    override fun run() = onAccessibilityEvent(null)
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event != null) {
+            AppLimits.onEvent(this, event)
+            val pkg = event.packageName
+            if (pkg != null && pkg != INSTAGRAM && pkg != YOUTUBE) return   // app-limit packages: nothing else to do
+        }
+        idleChecks = 0
+        check()
+    }
+
+    private fun check() {
+        handler.removeCallbacks(recheck)
+        val root = rootInActiveWindow ?: return
+        if (!root.refresh()) return                                          // window already gone
+        val youtube = when (root.packageName?.toString()) { INSTAGRAM -> false; YOUTUBE -> true; else -> return }
+        if (!Blockers.enabled(this, instagram = !youtube)) return
+        val found = (if (youtube) YOUTUBE_IDS else INSTAGRAM_IDS).any { visible(root, it) }
+        var next = RECHECK_MS
+        if (found) {
+            val guard = if (youtube) YOUTUBE_GUARD_MS else INSTAGRAM_GUARD_MS
+            val since = SystemClock.uptimeMillis() - lastBack
+            if (lastBack == 0L || since >= guard) { lastBack = SystemClock.uptimeMillis(); performGlobalAction(GLOBAL_ACTION_BACK); next = guard }
+            else next = guard - since
+        }
+        if (found || idleChecks < TRAILING_CHECKS) handler.postDelayed(recheck, next)
+    }
+
+    private fun visible(root: AccessibilityNodeInfo, id: String): Boolean =
+        root.findAccessibilityNodeInfosByViewId(id)?.any { it != null && it.refresh() && it.isVisibleToUser } == true
+
     override fun onInterrupt() {}
-    override fun onDestroy() { AppLimits.detach(this); retryHandler.removeCallbacks(this); super.onDestroy() }
+    override fun onUnbind(intent: Intent?): Boolean { stop(); return super.onUnbind(intent) }
+    override fun onDestroy() { stop(); super.onDestroy() }
+    private fun stop() { handler.removeCallbacks(recheck); AppLimits.detach(this) }
 
     companion object {
         const val INSTAGRAM = "com.instagram.android"
         const val YOUTUBE = "com.google.android.youtube"
+        /** Minimum gap between two BACK actions (screen transition), per app. */
+        private const val INSTAGRAM_GUARD_MS = 400L
+        private const val YOUTUBE_GUARD_MS = 750L
+        /** Delay of the trailing re-checks. */
+        private const val RECHECK_MS = 400L
+        private const val TRAILING_CHECKS = 3
         private val INSTAGRAM_IDS = listOf("clips_viewer_view_pager", "clips_viewer_pager", "clips_viewer_container", "root_clips_layout",
             "reel_viewer_fragment", "reel_pager").map { "$INSTAGRAM:id/$it" }
         private val YOUTUBE_IDS = listOf("reel_watch_fragment_root", "reel_player_page_container", "reel_progress_bar", "shorts_container")

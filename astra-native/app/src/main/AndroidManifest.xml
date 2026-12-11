@@ -39,6 +39,16 @@
       </intent-filter>
     </activity-alias>
 
+    <!-- App Limits "Time's up" screen: own task, never in recents or history; started only by the blocker service. -->
+    <activity
+        android:name=".TimesUpActivity"
+        android:exported="false"
+        android:excludeFromRecents="true"
+        android:noHistory="true"
+        android:launchMode="singleTask"
+        android:taskAffinity="${applicationId}.timesup"
+        android:configChanges="locale|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density"/>
+
     <!-- Existing accessibility service (class name kept: com.grit.app.DistractionBlocker). -->
     <service
         android:name="com.grit.app.DistractionBlocker"

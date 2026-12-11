@@ -16,16 +16,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,9 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -60,18 +55,13 @@ import com.grit.app.nativepreview.platform.Blockers
 import com.grit.app.nativepreview.platform.NotchRing
 import com.grit.app.nativepreview.platform.Reminders
 import com.grit.app.nativepreview.ui.*
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlin.math.floor
 
 // Static option lists hoisted out of composition (stable instances → selects skip recomposition).
 private val LayoutOptions = listOf(Option("compact", "Compact"), Option("standard", "Standard"), Option("detailed", "Detailed"))
 private val PeriodOptions = listOf(Option(7, "7 days"), Option(14, "14 days"), Option(30, "30 days"))
 private val HeightOptions = listOf(Option("auto", "Auto"), Option("small", "Small"), Option("medium", "Medium"), Option("large", "Large"))
-private val GlassOptions = listOf(Option("off", "Off"), Option("lite", "Lite"), Option("full", "Full"))
-private val IntensityOptions = listOf("minimal", "balanced", "fluid").map { Option(it, it.replaceFirstChar { ch -> ch.uppercase() }) }
 private val HourOptions = (0..23).map { Option(it, hourLabel(it)) }
 private val LimitHourOptions = (0..24).map { Option(it, it.toString()) }
 private val LimitMinuteOptions = (0..59).map { Option(it, it.toString()) }
@@ -111,17 +101,9 @@ fun SettingsScreen() {
         Txt("Settings", AstraType.display(30.sp, c.ink), Modifier.padding(top = 8.dp, bottom = 4.dp))
         Accordion("Appearance") {
             SwitchRow("Dark theme", st.theme == "dark", { on -> update { it.copy(theme = if (on) "dark" else "light") } }, divider = false)
-            SettingsRow("Glass") {
-                Segmented(GlassOptions, ap.glassMode,
-                    { prefs.setAppearance(ap.copy(glassMode = it, glass = it != "off")) }, "Glass")
-            }
             SwitchRow("Fluid animations", ap.motion, { prefs.setAppearance(ap.copy(motion = it)) })
             SwitchRow("Haptic feedback", ap.haptics, { prefs.setAppearance(ap.copy(haptics = it)) })
             SwitchRow("Celebration effects", ap.celebration, { prefs.setAppearance(ap.copy(celebration = it)) })
-            SettingsRow("Animation intensity") {
-                Segmented(IntensityOptions, ap.intensity,
-                    { prefs.setAppearance(ap.copy(intensity = it)) }, "Animation intensity")
-            }
             SettingsRow("Progress layout") { SelectField(gp.layout, LayoutOptions,
                 { prefs.setProgress(gp.copy(layout = it)) }, "Progress layout") }
             SettingsRow("Graph period") { SelectField(gp.period, PeriodOptions,
@@ -199,7 +181,13 @@ private fun BlockerSection() {
     var state by remember { mutableStateOf<Blockers.State?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { runCatching { Blockers.read(context) }.onSuccess { state = it }.onFailure { error = "Blocker controls are unavailable. Reopen Settings to retry." } }
+    var service by remember { mutableStateOf(true to true) }   // accessibility enabled, service connected
+    // Re-read on every resume: the user may have changed Accessibility settings meanwhile.
+    LifecycleResumeEffect(Unit) {
+        runCatching { Blockers.read(context) }.onSuccess { state = it }.onFailure { error = "Blocker controls are unavailable. Reopen Settings to retry." }
+        service = Blockers.serviceEnabled(context) to com.grit.app.AppLimits.connected()
+        onPauseOrDispose {}
+    }
     fun toggle(instagram: Boolean, enabled: Boolean) {
         if (busy || state == null) return
         busy = true; error = ""
@@ -214,10 +202,18 @@ private fun BlockerSection() {
         LensHead("Distraction blockers")
         SwitchRow("Block Instagram Reels", state?.instagram == true, { toggle(true, it) }, enabled = state != null && !busy, divider = false)
         SwitchRow("Block YouTube Shorts", state?.youtube == true, { toggle(false, it) }, enabled = state != null && !busy)
+        val (enabled, connected) = service
+        if (!enabled && (state?.instagram == true || state?.youtube == true))
+            Note("Not blocking: Astra Distraction Blocker is off in Accessibility settings.", warning = true)
+        else if (enabled && !connected) Note("Astra Distraction Blocker is on but not running. Turn it off and on again in Accessibility settings.", warning = true)
+        if (!enabled) AstraButton("Open accessibility settings", { runCatching { Blockers.openSettingsIfNeeded(context) } },
+            Modifier.padding(start = 16.dp, bottom = 12.dp), size = BtnSize.Small)
         Note("Enable Astra Distraction Blocker in Accessibility if prompted. Turning a blocker off stops blocking immediately.")
         if (error.isNotEmpty()) Note(error, warning = true)
     }
 }
+
+private fun clock(t: Long): String = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t))
 
 private fun fmt(s: Long?): String { if (s == null) return "—"; val v = maxOf(s, 0); val h = v / 3600; return "${if (h > 0) "${h}h " else ""}${v % 3600 / 60}m" }
 
@@ -259,7 +255,8 @@ private fun AppLimitsSection() {
                 action { AppLimitsController.openPermission(context, usage = true) } }
             if (st != null && !st.accessibility) PermissionCard("Enable Astra Distraction Blocker", "Uses the same accessibility service as Reels and Shorts blocking.",
                 "Open accessibility settings", busy) { action { AppLimitsController.openPermission(context, usage = false) } }
-            if (st != null && st.accessibility && !st.serviceConnected) Txt("Waiting for the blocker service to connect.", AstraType.body(c.muted, 11.sp))
+            if (st != null && st.accessibility && !st.serviceConnected) Txt("Astra Distraction Blocker is on but not running, so limits are not enforced. Turn it off and on again in Accessibility settings.",
+                AstraType.body(c.warning, 11.sp))
             if (st != null && st.usageAccess && !st.usageAvailable) Txt("Usage history is temporarily unavailable. Enforcement is not guaranteed.", AstraType.body(c.muted, 11.sp))
             rows.forEach { a -> androidx.compose.runtime.key(a.packageName) {
                 val total = a.minutes * 60L; val known = a.usedSeconds != null; val used = a.usedSeconds ?: 0L
@@ -278,7 +275,8 @@ private fun AppLimitsSection() {
                     ProgressTrack((pct / 100).toFloat(), if (pct >= 100) listOf(Color(0xFFBC665F), Color(0xFFBC665F)) else listOf(c.accent, c.accent), height = 7.dp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         val caption = when { !a.eligible -> "App unavailable"; !a.enabled -> "Limit disabled"; !known -> "Usage access required"
-                            pct >= 100 -> if (st?.serviceConnected == true) "Limit reached" else "Limit reached · service inactive"
+                            a.blockedUntil != null || pct >= 100 -> if (st?.serviceConnected != true) "Limit reached · blocker service not running"
+                                else "Time's up · unlocks at " + clock(a.blockedUntil ?: com.grit.app.AppLimits.nextReset(context, System.currentTimeMillis()))
                             else -> "${fmt(total - used)} remaining" }
                         Txt(caption, AstraType.body(c.muted, 12.sp), Modifier.weight(1f))
                         AstraButton("Edit", { edit(a.packageName, a.name, a.minutes, a.enabled) }, size = BtnSize.Small, enabled = !busy && a.eligible)

@@ -1,5 +1,13 @@
 # Astra Native 2.0 — foundation and migration handoff
 
+## 2.1 status (stability and performance)
+`Astra-Native-2.1.apk`: package `com.grit.app`, versionCode 210 / 2.1, same signing key as 2.0.
+- **Reels / Shorts blocker:** nodes are re-read from the app (`refresh`) before acting, so a closing screen never triggers BACK; the old debounce (events dropped for 200/750 ms) is replaced by a transition guard plus trailing re-checks for both apps; switch markers are cached; state resets on service reconnect. View ids unchanged.
+- **App Limits (strict):** reaching a limit blocks the app until the next reset (`blockUntil:<pkg>`, highest usage `usedUntil:<pkg>`, both persisted). Every window of a blocked app (launcher, recents, notification, deep link) shows the Time's up screen (`TimesUpActivity`, own task, Return to Home only). Unlocks only by raising the limit above today's usage, disabling or removing it in Shield, or at the reset; changing the daily refresh hour applies from the next reset. Exact deadline scheduling while the app is open; usage re-read at most once a minute. Essential apps (launcher, Settings, dialer/phone, emergency, cell broadcast, safety) stay excluded. Shield reports missing accessibility, a service that is enabled but not running, and missing usage access.
+- **Visuals:** Kyant0 glass, the Glass Off/Lite/Full and Minimal/Balanced/Fluid settings and their dependencies (`backdrop`, `shapes`) removed; one solid configuration (the former Off surfaces), Pearl/charcoal themes, typography and layout unchanged. Older `glass`/`glassMode`/`intensity` preference keys are ignored.
+- **Rendering:** page background cached per size; switch, chevron, nav indicator and celebration animations read their values at draw/layout time (no recomposition per frame).
+- **Tests (JVM, executed):** 31 Robolectric/Compose tests incl. reopen attempts, extension, daily reset, restart persistence, refresh-hour change, Reels/Shorts independence, stale nodes, BACK guard, reconnect, Time's up screen. Not executed (device needed): real Instagram/YouTube, real background-launch behaviour, frame pacing, memory, battery, reboot.
+
 ## Phase 6 status (release)
 `Astra-Native-2.0.apk`: package `com.grit.app`, versionCode 200 / 2.0, R8 + resource shrinking + baseline profile, APK Signature Scheme v2.
 - **Flavors:** `production` (original package `com.grit.app`, label Astra, `allowBackup=true` as before) and `preview` (`com.grit.app.nativepreview`, side by side, no backup). Launcher entry is an alias named `com.grit.app.MainActivity`, the installed app's component, so home-screen icons survive the update. Service class names unchanged.

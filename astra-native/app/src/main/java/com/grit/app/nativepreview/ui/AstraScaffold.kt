@@ -6,7 +6,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +30,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,36 +46,22 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.shapes.RoundedRectangle
 import kotlin.math.max
 
-/** True inside fixed chrome (header, nav, FAB, toast, sheets): glass there samples the content backdrop. */
-val LocalGlassOverContent = staticCompositionLocalOf { false }
-
 /**
- * Builds the two shared backdrops once and provides [LocalGlass]. [content] (page background +
- * scrolling routes) is recorded into the content backdrop; [chrome] is drawn above it, outside
- * the recorded layers, so nothing ever samples itself.
+ * App surface: fixed page background, scrolling [content], fixed [chrome] above it and the
+ * in-window sheet layer on top.
  */
 @Composable
-fun GlassScaffold(mode: GlassMode, content: @Composable BoxScope.() -> Unit, chrome: @Composable BoxScope.() -> Unit) {
+fun AstraScaffold(content: @Composable BoxScope.() -> Unit, chrome: @Composable BoxScope.() -> Unit) {
     val c = astraColors()
-    val resolved = GlassEnv.resolve(mode)
-    val page = rememberLayerBackdrop(); val contentLayer = rememberLayerBackdrop()
-    val env = remember(resolved, page, contentLayer) { GlassEnv(resolved, page, contentLayer) }
     val host = remember { SheetHost() }
-    CompositionLocalProvider(LocalGlass provides env, LocalSheetHost provides host) {
+    CompositionLocalProvider(LocalSheetHost provides host) {
         Box(Modifier.fillMaxSize().background(c.fieldA)) {
-            Box(Modifier.fillMaxSize().then(if (env.on) Modifier.layerBackdrop(contentLayer) else Modifier)) {
-                PageBackground(c, Modifier.fillMaxSize().then(if (env.on) Modifier.layerBackdrop(page) else Modifier))
-                content()
-            }
-            CompositionLocalProvider(LocalGlassOverContent provides true) {
-                chrome()
-                SheetOverlay(host)
-            }
+            PageBackground(c, Modifier.fillMaxSize())
+            content()
+            chrome()
+            SheetOverlay(host)
         }
     }
 }
@@ -89,25 +76,30 @@ private val Fold3 = PathParser().parsePathString("M67 850C163 807 232 693 307 67
  */
 @Composable
 fun PageBackground(c: AstraColors, modifier: Modifier) {
-    Canvas(modifier) {
-        if (c.dark) { drawRect(Color(0xFF141519)); return@Canvas }
-        drawRect(cssLinearGradientStops(160f, size, listOf(0f to Color(0xFFF8F7FC), .55f to Color(0xFFEEEDF5), 1f to Color(0xFFE8E5F0))))
+    androidx.compose.foundation.layout.Spacer(modifier.drawWithCache {
+        if (c.dark) return@drawWithCache onDrawBehind { drawRect(Color(0xFF141519)) }
+        val base = cssLinearGradientStops(160f, size, listOf(0f to Color(0xFFF8F7FC), .55f to Color(0xFFEEEDF5), 1f to Color(0xFFE8E5F0)))
         val s = max(size.width / 400f, size.height / 850f)
-        translate((size.width - 400f * s) / 2f, (size.height - 850f * s) / 2f) {
-            withTransform({ scale(s, s, Offset.Zero) }) {
-                fun grad(p: Path, a: Boolean): Brush {
-                    val b = p.getBounds()
-                    return if (a) Brush.linearGradient(listOf(Color.White.copy(alpha = .86f), Color(0xFFDDD9ED).copy(alpha = .35f)),
-                        Offset(b.left, b.top), Offset(b.left + b.width * .7f, b.bottom))
-                    else Brush.linearGradient(0f to Color(0xFFD8D4E9).copy(alpha = .2f), .58f to Color.White.copy(alpha = .88f),
-                        1f to Color(0xFFDDD8ED).copy(alpha = .45f), start = Offset(b.left, b.top), end = Offset(b.right, b.bottom))
+        val dx = (size.width - 400f * s) / 2f; val dy = (size.height - 850f * s) / 2f
+        fun grad(p: Path, a: Boolean): Brush {
+            val b = p.getBounds()
+            return if (a) Brush.linearGradient(listOf(Color.White.copy(alpha = .86f), Color(0xFFDDD9ED).copy(alpha = .35f)),
+                Offset(b.left, b.top), Offset(b.left + b.width * .7f, b.bottom))
+            else Brush.linearGradient(0f to Color(0xFFD8D4E9).copy(alpha = .2f), .58f to Color.White.copy(alpha = .88f),
+                1f to Color(0xFFDDD8ED).copy(alpha = .45f), start = Offset(b.left, b.top), end = Offset(b.right, b.bottom))
+        }
+        val g1 = grad(Fold1, true); val g2 = grad(Fold2, false); val g3 = grad(Fold3, true); val hair = Stroke(1f)
+        onDrawBehind {
+            drawRect(base)
+            translate(dx, dy) {
+                withTransform({ scale(s, s, Offset.Zero) }) {
+                    drawPath(Fold1, g1); drawPath(Fold1, Color.White.copy(alpha = .75f), style = hair)
+                    drawPath(Fold2, g2); drawPath(Fold2, Color.White.copy(alpha = .75f), style = hair)
+                    drawPath(Fold3, g3); drawPath(Fold3, Color.White.copy(alpha = .6f), style = hair)
                 }
-                drawPath(Fold1, grad(Fold1, true)); drawPath(Fold1, Color.White.copy(alpha = .75f), style = Stroke(1f))
-                drawPath(Fold2, grad(Fold2, false)); drawPath(Fold2, Color.White.copy(alpha = .75f), style = Stroke(1f))
-                drawPath(Fold3, grad(Fold3, true)); drawPath(Fold3, Color.White.copy(alpha = .6f), style = Stroke(1f))
             }
         }
-    }
+    })
 }
 
 /** CSS linear-gradient with explicit stops over [size]. */
@@ -120,7 +112,7 @@ private fun cssLinearGradientStops(angleDeg: Float, size: androidx.compose.ui.ge
 
 // ---------------------------------------------------------------- in-window sheets
 
-/** Sheets render inside the app window (not a Dialog window) so their glass can sample the shared backdrop. */
+/** Sheets render inside the app window (not a Dialog window), above the shell chrome. */
 @Stable
 class SheetHost { internal val entries = mutableStateListOf<SheetEntry>() }
 internal class SheetEntry(val onDismiss: State<() -> Unit>, val title: State<String?>, val content: State<@Composable ColumnScope.() -> Unit>) {
@@ -138,7 +130,7 @@ internal fun HostedSheet(host: SheetHost, onDismiss: () -> Unit, title: String?,
 @Composable
 private fun SheetOverlay(host: SheetHost) {
     val entries = host.entries; if (entries.isEmpty()) return
-    val c = astraColors(); val motion = LocalMotion.current; val env = LocalGlass.current
+    val c = astraColors(); val motion = LocalMotion.current
     BackHandler { entries.lastOrNull()?.onDismiss?.value?.invoke() }
     entries.toList().forEach { e ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -146,9 +138,8 @@ private fun SheetOverlay(host: SheetHost) {
                 Box(Modifier.fillMaxSize().background(Color(0x66151122)).clickable(remember { MutableInteractionSource() }, null) { e.onDismiss.value() })
             }
             AnimatedVisibility(e.visible, enter = fadeIn(tween(motion.ms(200))) + slideInVertically(tween(motion.ms(200), easing = AstraMotion.interactionEase)) { it / 6 }) {
-                val shape = RoundedRectangle(20.dp)
-                val surface = if (env.on) Modifier.glass(env, GlassRole.Sheet, shape, c, fromContent = true)
-                    else Modifier.shadow(10.dp, shape, ambientColor = Color(0x40151122), spotColor = Color(0x40151122)).clip(shape).background(c.sheet)
+                val shape = RoundedCornerShape(20.dp)
+                val surface = Modifier.shadow(10.dp, shape, ambientColor = Color(0x40151122), spotColor = Color(0x40151122)).clip(shape).background(c.sheet)
                 Column(
                     Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(12.dp).widthIn(max = 460.dp).fillMaxWidth()
                         .then(surface).border(1.dp, c.divider, shape)

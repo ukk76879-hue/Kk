@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -54,8 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -71,7 +67,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -105,7 +100,7 @@ val LocalShellInsets = staticCompositionLocalOf { ShellInsets(0.dp, 0.dp, 0.dp) 
  * Each route keeps its own saved state (scroll position) while it stays in history.
  */
 @Composable
-fun AstraShell(dark: Boolean, glass: GlassMode, onToggleTheme: () -> Unit, screen: @Composable (route: String) -> Unit) {
+fun AstraShell(dark: Boolean, onToggleTheme: () -> Unit, screen: @Composable (route: String) -> Unit) {
     val c = astraColors(); val motion = LocalMotion.current
     var stack by rememberSaveable { mutableStateOf(listOf(Routes.Today)) }
     val route = stack.last()
@@ -134,7 +129,7 @@ fun AstraShell(dark: Boolean, glass: GlassMode, onToggleTheme: () -> Unit, scree
     val feedback = remember { AstraFeedback({ m -> toast = m to ((toast?.second ?: 0) + 1) }, { burst++ }) }
 
     CompositionLocalProvider(LocalNav provides nav, LocalShellInsets provides insets, LocalFeedback provides feedback) {
-        GlassScaffold(glass, content = {
+        AstraScaffold(content = {
             AnimatedContent(route, transitionSpec = {
                 fadeIn(tween(motion.ms(AstraMotion.ROUTE_MS), easing = AstraMotion.interactionEase)) togetherWith fadeOut(tween(motion.ms(90)))
             }, label = "route") { r ->
@@ -191,22 +186,18 @@ private fun BottomNav(c: AstraColors, route: String, modifier: Modifier, onSelec
         val slot = (width - AstraDimens.navPadding * 2) / Tabs.size
         val x by animateDpAsState(slot * index.coerceAtLeast(0), motion.spec(AstraMotion.NAV_MS), label = "navIndicator")
         val a by animateFloatAsState(if (index >= 0) 1f else 0f, motion.spec(150), label = "navAlpha")
-        val env = LocalGlass.current
         Box(Modifier.width(width).height(AstraDimens.navHeight).barSurface(c, AstraDimens.navRadius, 6.dp, .11f).padding(AstraDimens.navPadding)) {
-            // Sliding selection indicator: a glass lens pill (accent tint) over the nav in Lite/Full.
-            val ind = Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
-            if (env.on) Box(ind.glass(env, GlassRole.Control, com.kyant.shapes.RoundedRectangle(AstraDimens.navIndicatorRadius), c, fromContent = true,
-                tint = androidx.compose.ui.graphics.SolidColor(c.accentTint), tintAlpha = if (env.mode == GlassMode.Full) .62f else .78f))
-            else Box(ind.background(c.accentTint, RoundedCornerShape(AstraDimens.navIndicatorRadius)))
+            // Sliding selection indicator (accent pill); position and alpha are read at layout/draw time only.
+            Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
+                .background(c.accentTint, RoundedCornerShape(AstraDimens.navIndicatorRadius)))
             Row(Modifier.fillMaxSize()) {
                 Tabs.forEachIndexed { i, t ->
                     val active = i == index
                     val lift by animateDpAsState(if (active) (-1).dp else 0.dp, motion.spec(160), label = "lift")
                     val tint = if (active) c.accentDeep else c.muted
-                    val elastic = if (env.on) rememberElastic() else null
                     Column(
-                        Modifier.weight(1f).fillMaxHeight().graphicsLayer { if (elastic != null) with(elastic) { apply(.6f) } }.then(elastic?.gesture ?: Modifier)
-                            .pressable(role = Role.Tab, label = t.label, scale = elastic == null) { onSelect(t.route) }
+                        Modifier.weight(1f).fillMaxHeight()
+                            .pressable(role = Role.Tab, label = t.label) { onSelect(t.route) }
                             .semantics { selected = active }.padding(horizontal = 2.dp, vertical = 7.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                     ) {
@@ -222,10 +213,8 @@ private fun BottomNav(c: AstraColors, route: String, modifier: Modifier, onSelec
 /** `.grit-commitment-fab` */
 @Composable
 private fun CommitmentFab(modifier: Modifier, onClick: () -> Unit) {
-    val c = astraColors(); val env = LocalGlass.current; val elastic = if (env.on) rememberElastic() else null
-    val surface = if (env.on) Modifier.glass(env, GlassRole.Bar, com.kyant.shapes.Capsule(), c, fromContent = true,
-        tint = cssLinearGradient(155f, c.ctaTop, c.ctaBottom), tintAlpha = if (env.mode == GlassMode.Full) .8f else .9f, elastic = elastic) else Modifier.astraSurfaceCta(c)
-    Row(modifier.height(50.dp).then(surface).pressable(label = "New commitment", scale = elastic == null, onClick = onClick).padding(horizontal = 16.dp),
+    val c = astraColors()
+    Row(modifier.height(50.dp).astraSurfaceCta(c).pressable(label = "New commitment", onClick = onClick).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
         AstraIconView(AstraIcons.Plus, c.ctaText, 19.dp)
         Txt("New commitment", AstraType.body(c.ctaText, 13.sp, FontWeight.SemiBold, 1.2f), maxLines = 1)
@@ -253,7 +242,9 @@ private fun Celebration(trigger: Int) {
     val c = astraColors(); val motion = LocalMotion.current
     val t = remember { Animatable(1f) }
     LaunchedEffect(trigger) { if (trigger > 0 && !motion.reduced) { t.snapTo(0f); t.animateTo(1f, tween(650)) } }
-    if (t.value >= 1f) return
+    // Composition only flips when the burst starts/ends; each frame is a draw-only invalidation.
+    val running by remember { derivedStateOf { t.value < 1f } }
+    if (!running) return
     val d = LocalDensity.current
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
         val o = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * .4f); val p = 1 - (1 - t.value) * (1 - t.value)
@@ -275,17 +266,10 @@ fun AppLoading() {
 }
 
 
-/** Fixed chrome surface (header, nav): strongest glass, sampling the scrolling content; solid fluid surface when Off. */
+/** Fixed chrome surface (header, nav): the solid fluid surface. */
 @Composable
-private fun Modifier.barSurface(c: AstraColors, radius: Dp, elevation: Dp, shadowAlpha: Float): Modifier {
-    val env = LocalGlass.current
-    return if (env.on) this.glass(env, GlassRole.Bar, com.kyant.shapes.RoundedRectangle(radius), c, fromContent = true)
-    else this.astraSurface(c, RoundedCornerShape(radius), elevation, shadowAlpha)
-}
+private fun Modifier.barSurface(c: AstraColors, radius: Dp, elevation: Dp, shadowAlpha: Float): Modifier =
+    this.astraSurface(c, RoundedCornerShape(radius), elevation, shadowAlpha)
 
-@Composable
-private fun Modifier.toastSurface(c: AstraColors): Modifier {
-    val env = LocalGlass.current
-    return if (env.on) this.glass(env, GlassRole.Sheet, com.kyant.shapes.RoundedRectangle(18.dp), c, fromContent = true)
-    else this.graphicsLayer { shadowElevation = 12f; shape = RoundedCornerShape(18.dp); clip = true }.background(c.sheet)
-}
+private fun Modifier.toastSurface(c: AstraColors): Modifier =
+    this.graphicsLayer { shadowElevation = 12f; shape = RoundedCornerShape(18.dp); clip = true }.background(c.sheet)
