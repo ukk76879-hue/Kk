@@ -1,0 +1,30 @@
+{
+  "baseline": "Astra-Cold-Launch.apk",
+  "sha256": "8f12f5d2e5c3890c88bf11dee1699b978420b988ba114906125f184ba0a655eb",
+  "archive_entries": 478,
+  "archive_integrity": true,
+  "dex_files": [
+    "classes.dex",
+    "classes2.dex",
+    "classes3.dex",
+    "classes4.dex",
+    "classes5.dex",
+    "classes6.dex",
+    "classes7.dex",
+    "classes8.dex",
+    "classes9.dex",
+    "classes10.dex",
+    "classes11.dex"
+  ],
+  "web_database": {
+    "name": "the-architect",
+    "version": 1,
+    "stores": [
+      "commitments",
+      "dayRecords",
+      "timerState",
+      "settings"
+    ]
+  },
+  "package_id": "com.grit.app"
+}

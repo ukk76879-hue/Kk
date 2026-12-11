@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application
+      android:label="Astra Native Preview"
+      android:allowBackup="false"
+      android:theme="@style/AppTheme"
+      android:icon="@drawable/astra_star"
+      android:supportsRtl="true">
+    <!-- configChanges mirrors the Capacitor MainActivity so rotation/theme changes do not
+         recreate the activity; recreation is still handled (cold-only launch state). -->
+    <activity
+        android:name=".MainActivity"
+        android:exported="true"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:configChanges="locale|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -1,0 +1,6 @@
+{
+	"appId": "com.grit.app",
+	"appName": "Astra",
+	"webDir": "dist-capacitor",
+	"bundledWebRuntime": false
+}

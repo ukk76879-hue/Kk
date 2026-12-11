@@ -1,0 +1,18 @@
+[
+  {
+    "pkg": "@capacitor/app",
+    "classpath": "com.capacitorjs.plugins.app.AppPlugin"
+  },
+  {
+    "pkg": "@capacitor/local-notifications",
+    "classpath": "com.capacitorjs.plugins.localnotifications.LocalNotificationsPlugin"
+  },
+  {
+    "pkg": "grit-accessibility-redirect",
+    "classpath": "com.grit.app.AccessibilityRedirectPlugin"
+  },
+  {
+    "pkg": "grit-app-limits",
+    "classpath": "com.grit.app.AppLimitsPlugin"
+  }
+]
