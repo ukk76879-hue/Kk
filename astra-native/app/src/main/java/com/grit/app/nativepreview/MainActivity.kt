@@ -10,49 +10,68 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import com.grit.app.nativepreview.ui.AstraDark
-import com.grit.app.nativepreview.ui.AstraLaunchOverlay
-import com.grit.app.nativepreview.ui.AstraLight
-import com.grit.app.nativepreview.ui.AstraShell
-import com.grit.app.nativepreview.ui.LaunchGate
-import com.grit.app.nativepreview.ui.LocalAstraColors
+import androidx.compose.ui.platform.LocalView
+import com.grit.app.nativepreview.data.AstraStore
+import com.grit.app.nativepreview.data.LocalPrefs
+import com.grit.app.nativepreview.screens.*
+import com.grit.app.nativepreview.ui.*
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val prefs by lazy { getSharedPreferences("astra_native_preview", MODE_PRIVATE) }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Like the installed app: Daylight by default, the user's saved choice otherwise
-        // (not the system setting). Applied before the first frame to avoid a colour flash.
-        var dark = prefs.getString(KEY_THEME, "light") == "dark"
-        applyWindow(dark)
-        val reducedMotion = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        val store = AstraStore.get(this); val prefs = LocalPrefs.get(this)
+        // `grit_theme_cache`: the saved theme is applied before the first frame (Daylight by default).
+        applyWindow(prefs.themeCache == "dark")
+        val systemReduced = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
         setContent {
-            var isDark by remember { mutableStateOf(dark) }
+            val state by store.state.collectAsState(); val appearance by prefs.appearance.collectAsState()
+            val dark = if (state.loading) prefs.themeCache == "dark" else state.settings.theme == "dark"
+            LaunchedEffect(dark, state.loading) { if (!state.loading) { prefs.themeCache = if (dark) "dark" else "light"; applyWindow(dark) } }
             var launching by remember { mutableStateOf(true) }
-            val colors = if (isDark) AstraDark else AstraLight
-            CompositionLocalProvider(LocalAstraColors provides colors) {
+            val colors = if (dark) AstraDark else AstraLight
+            // System "Remove animations" and the app's Fluid animations switch both reduce motion.
+            val motion = remember(systemReduced, appearance.motion, appearance.intensity) { AstraMotionEnv(systemReduced || !appearance.motion, appearance.motionScale) }
+            val view = LocalView.current
+            val haptics = remember(view, appearance.haptics, motion.reduced) { AstraHaptics(view, appearance.haptics && !motion.reduced) }
+            val scope = rememberCoroutineScope()
+            CompositionLocalProvider(LocalAstraColors provides colors, LocalMotion provides motion, LocalHaptics provides haptics,
+                LocalStore provides store, LocalPrefsStore provides prefs) {
                 Box(Modifier.fillMaxSize()) {
-                    AstraShell(colors, reducedMotion, onToggleTheme = {
-                        isDark = !isDark; dark = isDark
-                        prefs.edit().putString(KEY_THEME, if (isDark) "dark" else "light").apply()
-                        applyWindow(isDark)
-                    })
-                    if (launching && !LaunchGate.finished) AstraLaunchOverlay(colors, reducedMotion) { launching = false }
+                    when {
+                        state.loading -> AppLoading()
+                        !state.settings.hasOnboarded -> WelcomeScreen { scope.launch { store.updateSettings { it.copy(hasOnboarded = true) } } }
+                        else -> AstraShell(dark, onToggleTheme = { scope.launch { store.updateSettings { it.copy(theme = if (dark) "light" else "dark") } } }) { route ->
+                            when {
+                                route == Routes.Today -> TodayScreen()
+                                route == Routes.Timer -> TimerScreen()
+                                route == Routes.Commitments -> CommitmentsScreen()
+                                route == Routes.New -> NewCommitmentScreen()
+                                route.startsWith("commitments/") -> CommitmentDetailScreen(route.removePrefix("commitments/"))
+                                route == Routes.Progress -> ProgressScreen()
+                                route == Routes.Shield -> ShieldScreen()
+                                route == Routes.Settings -> SettingsScreen()
+                            }
+                        }
+                    }
+                    if (launching && !LaunchGate.finished) AstraLaunchOverlay(colors, motion.reduced) { launching = false }
                 }
             }
         }
     }
 
     override fun onStop() {
-        // Leaving during the launch animation dismisses it; it never replays on return.
+        // Leaving during the launch animation dismisses it; it never replays on return from recents.
         LaunchGate.finish()
         super.onStop()
     }
@@ -64,6 +83,4 @@ class MainActivity : ComponentActivity() {
         val style = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
         enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
-
-    private companion object { const val KEY_THEME = "theme" }
 }

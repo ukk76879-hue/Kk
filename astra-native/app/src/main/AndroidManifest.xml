@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Completion feedback (220 ms), as the installed app. -->
+  <uses-permission android:name="android.permission.VIBRATE"/>
   <application
       android:label="Astra Native Preview"
       android:allowBackup="false"

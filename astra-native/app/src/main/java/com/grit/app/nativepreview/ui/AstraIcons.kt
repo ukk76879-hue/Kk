@@ -39,6 +39,23 @@ object AstraIcons {
     val Sun = AstraIcon(1.7f, listOf(circle(12f, 12f, 4.2f),
         "M12 3 V5.4 M12 18.6 V21 M4.4 4.4 L6.1 6.1 M17.9 17.9 L19.6 19.6 M3 12 H5.4 M18.6 12 H21 M4.4 19.6 L6.1 17.9 M17.9 6.1 L19.6 4.4"))
     val Moon = AstraIcon(1.7f, listOf("M20 14.3A8.5 8.5 0 1 1 9.7 4 7 7 0 0 0 20 14.3Z"))
+    val Check = AstraIcon(1.7f, listOf("M4 12.5 L9.5 18 L20 5"))
+    val Close = AstraIcon(1.7f, listOf("M5 5 L19 19 M19 5 L5 19"))
+    val ArrowLeft = AstraIcon(1.7f, listOf("M19 12 H5 M11 6 L5 12 L11 18"))
+    val ArrowRight = AstraIcon(1.7f, listOf("M5 12 H19 M13 6 L19 12 L13 18"))
+    val ChevronDown = AstraIcon(1.7f, listOf("M5 9 L12 16 L19 9"))
+    val Play = AstraIcon(1.7f, emptyList(), fills = listOf("M7 5 L19 12 L7 19 Z" to 1f))
+    val Pause = AstraIcon(2.4f, listOf("M8 5 V19 M16 5 V19"), roundCaps = false)
+    val Stop = AstraIcon(1.7f, emptyList(), fills = listOf("M6 6 H18 V18 H6 Z" to 1f))
+    val Trash = AstraIcon(1.7f, listOf(
+        "M4 7 H20 M9 7 V4.6 C9 4.3 9.3 4 9.6 4 H14.4 C14.7 4 15 4.3 15 4.6 V7 M6.5 7 L7.3 19.4 C7.3 19.7 7.6 20 8 20 H16 C16.4 20 16.7 19.7 16.7 19.4 L17.5 7",
+        "M10.3 11 V16 M13.7 11 V16"))
+    val Bell = AstraIcon(1.7f, listOf("M6 10.5 C6 7 8.5 4.5 12 4.5 C15.5 4.5 18 7 18 10.5 V13.5 C18 14.5 18.4 15.4 19 16 H5 C5.6 15.4 6 14.5 6 13.5 Z",
+        "M10 18.5 C10 19.6 10.9 20.5 12 20.5 C13.1 20.5 14 19.6 14 18.5"))
+    val Vibration = AstraIcon(1.7f, listOf("M9.6 5 H14.4 A1.6 1.6 0 0 1 16 6.6 V17.4 A1.6 1.6 0 0 1 14.4 19 H9.6 A1.6 1.6 0 0 1 8 17.4 V6.6 A1.6 1.6 0 0 1 9.6 5 Z",
+        "M3 9 V15 M21 9 V15"))
+    val Clock = AstraIcon(1.7f, listOf(circle(12f, 12f, 8f), "M12 8 V12 L15 14"))
+    val Plus = AstraIcon(2f, listOf("M12 5v14M5 12h14"))
 }
 
 private fun AstraIcon.toVector(): ImageVector =
