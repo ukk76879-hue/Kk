@@ -23,3 +23,16 @@ This is a source patch, **not an APK**. It is tailored to the GRIT-AXIOM-Theme.a
 - Uses existing timer record's `targetSeconds`, `baselineSeconds`, `accumulatedSeconds`, and `runStartedAt`. It never writes timer or blocker state.
 - Native foreground service updates independently of WebView, with an ongoing notification. It calculates progress against elapsed realtime after initial sync, and shuts down at completion. A service kill/force stop requires reopening the app to re-sync. Android can restrict visibility over status bar, security-sensitive screens, some fullscreen apps, or OEM-specific cutouts; actual positioning requires device testing. No ring is drawn if no suitable cutout is reported, or in landscape. This implementation targets Android 11+ for cutout detection.
 - Colors: violet while running, amber while paused, green at completion when native service reaches the target first. The existing timer is authoritative and may clear the ring before green is seen. No constant 60 FPS animations; 250ms redraws while running, 1s while paused. Permission is optional, disabled by default, and separate from accessibility.
+
+## Binary patch build (no source rebuild)
+
+`build-tools/build.sh` patches `GRIT-AXIOM-Theme.apk` in place and outputs `GRIT-Notch-Ring.apk`:
+
+- Decodes the APK with apktool. Merges the permissions and `NotchRingService` above into the manifest, adds `registerPlugin(NotchRingPlugin.class)` before `super.onCreate` in `MainActivity`, and bumps `versionCode` to 2.
+- Runs `patch_bundle.py` on `index-grit-axiom-polish.js` and checks the result with `verify_js.mjs`, which confirms the module parses and the injected code binds to the bundle's Capacitor and React variables.
+- Compiles both Java files against android.jar plus signature-matched Capacitor stubs in `build-tools/stubs/`, which are never packaged. d8 turns them into `classes11.dex`.
+- Rebuilds the APK from the original archive. Only `AndroidManifest.xml`, `classes8.dex` (MainActivity) and the JS bundle are replaced, and `classes11.dex` is added. `resources.arsc`, the themes, the blocker and every other entry stay byte-identical. The script then checks that the manifest resource IDs are unchanged, zipaligns the APK, signs it (v1, v2 and v3) and verifies it.
+
+CI: `.github/workflows/build-notch-ring.yml` uploads the artifact `GRIT-Notch-Ring`. Set the repository secrets `GRIT_KEYSTORE_BASE64`, `GRIT_KEYSTORE_PASSWORD`, `GRIT_KEY_ALIAS` and `GRIT_KEY_PASSWORD` to sign with a persistent key. Without them, CI signs with a throwaway key.
+
+Signing: the original APK is signed v2-only by `CN=GRIT AXIOM visual test build` (cert SHA-256 `4497…528a`). That private key is not in this repository, so no build can install over the original APK as an update. Android requires uninstalling first, and uninstalling erases the app's stored data. The original build has `debuggable="true"`, so you can back up the data first with `adb exec-out run-as com.grit.app tar c .` and restore it after installing.
