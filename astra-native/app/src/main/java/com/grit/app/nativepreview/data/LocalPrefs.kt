@@ -21,16 +21,10 @@ import org.json.JSONObject
 /** `grit_premium_appearance_v1` (window.GritPremium). */
 @Immutable
 data class AppearancePrefs(
-    val glass: Boolean = true,
     val motion: Boolean = true,
     val haptics: Boolean = true,
     val celebration: Boolean = false,
-    val intensity: String = "balanced",   // minimal | balanced | fluid
-    val glassMode: String = "lite",       // off | lite | full (Phase 4; `glass` kept for compatibility)
-) {
-    /** --grit-motion multiplier. */
-    val motionScale: Float get() = when (intensity) { "minimal" -> .55f; "fluid" -> 1.3f; else -> 1f }
-}
+)
 
 /** `grit_progress_display_v1` (GritProgressPrefs). */
 @Immutable
@@ -86,8 +80,7 @@ class LocalPrefs private constructor(context: Context) {
 
     fun setAppearance(p: AppearancePrefs) {
         _appearance.value = p
-        write { it[K.appearance] = JSONObject().put("glass", p.glassMode != "off").put("glassMode", p.glassMode).put("motion", p.motion)
-            .put("haptics", p.haptics).put("celebration", p.celebration).put("intensity", p.intensity).toString() }
+        write { it[K.appearance] = JSONObject().put("motion", p.motion).put("haptics", p.haptics).put("celebration", p.celebration).toString() }
     }
     fun setProgress(p: ProgressPrefs) {
         _progress.value = p
@@ -141,12 +134,8 @@ class LocalPrefs private constructor(context: Context) {
     private fun parseAppearance(raw: String?): AppearancePrefs {
         val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = AppearancePrefs()
         fun b(k: String, def: Boolean) = if (o.opt(k) is Boolean) o.getBoolean(k) else def
-        val i = o.optString("intensity", d.intensity)
-        val glass = b("glass", d.glass)
-        // Existing "Glass navigation" choice maps to Lite (on) / Off (off) until a mode is chosen.
-        val mode = o.optString("glassMode").takeIf { it in listOf("off", "lite", "full") } ?: if (glass) "lite" else "off"
-        return AppearancePrefs(glass, b("motion", d.motion), b("haptics", d.haptics), b("celebration", d.celebration),
-            if (i in listOf("minimal", "balanced", "fluid")) i else d.intensity, mode)
+        // Older "glass", "glassMode" and "intensity" keys are ignored (single visual configuration since 2.1).
+        return AppearancePrefs(b("motion", d.motion), b("haptics", d.haptics), b("celebration", d.celebration))
     }
     private fun parseProgress(raw: String?): ProgressPrefs {
         val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = ProgressPrefs()

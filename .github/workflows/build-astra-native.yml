@@ -54,12 +54,12 @@ jobs:
         run: |
           npm install --no-save --no-package-lock fake-indexeddb@6.2.9
           TZ=UTC node migration-test.js
-      - run: cp app/build/outputs/apk/production/release/app-production-release.apk Astra-Native-2.0.apk
+      - run: cp app/build/outputs/apk/production/release/app-production-release.apk Astra-Native-2.1.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Astra-Native-2.0
+          name: Astra-Native-2.1
           path: |
-            astra-native/Astra-Native-2.0.apk
+            astra-native/Astra-Native-2.1.apk
             astra-native/app/build/outputs/apk/preview/release/app-preview-release.apk
             astra-native/app/build/outputs/mapping/productionRelease/mapping.txt
           if-no-files-found: error

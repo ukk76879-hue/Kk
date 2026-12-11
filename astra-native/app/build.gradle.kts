@@ -13,8 +13,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 35
-        versionCode = 200
-        versionName = "2.0"
+        versionCode = 210
+        versionName = "2.1"
     }
 
     // Release signing for the production package. Supplied by environment (CI secrets / local file);
@@ -69,7 +69,7 @@ android {
 }
 
 kotlin { jvmToolchain(17) }
-// Kyant backdrop ships Java 21 bytecode (desugared by D8 for the APK); JVM tests must run on 21.
+// JVM tests run on JDK 21 (as in 2.0; unchanged toolchain).
 val testJdk = extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
 tasks.withType<Test>().configureEach { javaLauncher.set(testJdk) }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
@@ -92,9 +92,6 @@ dependencies {
     implementation("androidx.room:room-ktx:2.8.4")
     ksp("androidx.room:room-compiler:2.8.4")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
-    // Kyant0 AndroidLiquidGlass (backdrop): genuine refraction/lens glass via RuntimeShader + RenderEffect.
-    implementation("io.github.kyant0:backdrop:1.0.6")
-    implementation("io.github.kyant0:shapes:1.2.0")   // RoundedRectangle / Capsule (rounded-rect SDF for lens)
 
     // Parity tests (JVM/Robolectric): native port vs. the original app logic and services.
     testImplementation("junit:junit:4.13.2")

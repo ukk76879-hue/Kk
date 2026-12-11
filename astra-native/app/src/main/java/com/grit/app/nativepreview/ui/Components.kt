@@ -45,11 +45,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -99,11 +97,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.launch
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.shapes.Capsule
-import com.kyant.shapes.RoundedRectangle
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -128,21 +121,19 @@ private fun Modifier.astraSurfaceUncached(c: AstraColors, shape: Shape, elevatio
 /** `.lens` card. */
 @Composable
 fun Lens(modifier: Modifier = Modifier, radius: Dp = AstraDimens.radiusLg, content: @Composable ColumnScope.() -> Unit) {
-    val c = astraColors(); val env = LocalGlass.current
-    val surface = if (env.on) Modifier.glass(env, GlassRole.Card, RoundedRectangle(radius), c, fromContent = LocalGlassOverContent.current)
-        else Modifier.astraSurface(c, RoundedCornerShape(radius))
-    Column(modifier.fillMaxWidth().then(surface), content = content)
+    val c = astraColors()
+    Column(modifier.fillMaxWidth().astraSurface(c, RoundedCornerShape(radius)), content = content)
 }
 
 /** scale(.975) press feedback (95 ms press / 155 ms release) + one haptic tick per click. */
 @Composable
-fun Modifier.pressable(enabled: Boolean = true, role: Role = Role.Button, label: String? = null, haptic: Boolean = true, scale: Boolean = true, onClick: () -> Unit): Modifier {
+fun Modifier.pressable(enabled: Boolean = true, role: Role = Role.Button, label: String? = null, haptic: Boolean = true, onClick: () -> Unit): Modifier {
     val motion = LocalMotion.current; val haptics = LocalHaptics.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val s by animateFloatAsState(if (scale && pressed && enabled && !motion.reduced) .975f else 1f,
+    val s by animateFloatAsState(if (pressed && enabled && !motion.reduced) .975f else 1f,
         if (motion.reduced) snap() else tween(motion.ms(if (pressed) AstraMotion.PRESS_MS else AstraMotion.RELEASE_MS), easing = AstraMotion.fluidEase), label = "press")
-    return this.graphicsLayer { scaleX = s; scaleY = s }
+    return this.graphicsLayer { scaleX = s; scaleY = s }   // read at draw time: the press animation never recomposes
         .clickable(source, indication = null, enabled = enabled, role = role, onClickLabel = label) { if (haptic) haptics?.tap(); onClick() }
 }
 
@@ -188,16 +179,9 @@ fun AstraButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: BtnKind = BtnKind.Ghost, size: BtnSize = BtnSize.Normal,
     icon: AstraIcon? = null, enabled: Boolean = true, contentColor: Color? = null,
 ) {
-    val c = astraColors(); val shape = RoundedCornerShape(50); val env = LocalGlass.current
+    val c = astraColors(); val shape = RoundedCornerShape(50)
     val fg = contentColor ?: when (kind) { BtnKind.Primary -> c.ctaText; BtnKind.Danger -> c.danger; else -> c.accentDeep }
-    val elastic = if (env.on && enabled && kind != BtnKind.Plain) rememberElastic() else null
-    val full = env.mode == GlassMode.Full
-    val bg: Modifier = if (env.on && kind != BtnKind.Plain) Modifier.glass(env, GlassRole.Control, Capsule(), c, LocalGlassOverContent.current,
-        tint = when (kind) {
-            BtnKind.Primary -> cssLinearGradient(155f, c.ctaTop.copy(alpha = if (full) .78f else .88f), c.ctaBottom.copy(alpha = if (full) .78f else .88f))
-            BtnKind.Danger -> Brush.linearGradient(listOf(defaultTint(c, GlassRole.Control, full).compositeTint(c.dangerSoft), defaultTint(c, GlassRole.Control, full).compositeTint(c.dangerSoft)))
-            else -> null
-        }, elastic = elastic) else when (kind) {
+    val bg: Modifier = when (kind) {
         BtnKind.Primary -> Modifier.shadow(if (enabled) 3.dp else 0.dp, shape, ambientColor = c.accent.copy(alpha = .3f), spotColor = c.accent.copy(alpha = .3f))
             .background(cssLinearGradient(155f, c.ctaTop, c.ctaBottom), shape)
         BtnKind.Ghost -> Modifier.background(c.surface2, shape)
@@ -209,7 +193,7 @@ fun AstraButton(
     }
     Row(
         modifier.defaultMinSize(minHeight = AstraDimens.touch).graphicsLayer { alpha = if (enabled) 1f else .42f }
-            .then(bg).clip(shape).pressable(enabled, label = text, scale = elastic == null) { onClick() }.padding(horizontal = ph, vertical = pv),
+            .then(bg).clip(shape).pressable(enabled, label = text) { onClick() }.padding(horizontal = ph, vertical = pv),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) AstraIconView(icon, fg, if (size == BtnSize.Large) 15.dp else 13.dp)
@@ -222,12 +206,9 @@ private data class Quad(val a: Float, val b: Dp, val c: Dp, val d: Int)
 @Composable
 fun IconCircleButton(icon: AstraIcon, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = AstraDimens.touch,
                      iconSize: Dp = 20.dp, tint: Color = astraColors().accentDeep, background: Brush? = null, enabled: Boolean = true) {
-    val c = astraColors(); val env = LocalGlass.current
-    val elastic = if (env.on && background != null && enabled) rememberElastic() else null
-    val surface = if (background == null) Modifier else if (env.on) Modifier.glass(env, GlassRole.Control, Capsule(), c, LocalGlassOverContent.current,
-        tint = background, tintAlpha = if (env.mode == GlassMode.Full) .8f else .9f, elastic = elastic) else Modifier.background(background, CircleShape)
+    val surface = if (background == null) Modifier else Modifier.background(background, CircleShape)
     Box(modifier.size(size).graphicsLayer { alpha = if (enabled) 1f else .42f }.then(surface).clip(CircleShape)
-        .pressable(enabled, label = label, scale = elastic == null, onClick = onClick).semantics { contentDescription = label },
+        .pressable(enabled, label = label, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center) { AstraIconView(icon, tint, iconSize) }
 }
 
@@ -262,26 +243,18 @@ fun Pill(text: String, fg: Color, bg: Color, bead: Color, ringBead: Boolean = fa
 /** `.settings-switch` (46×26, 20 dp thumb). */
 @Composable
 fun AstraSwitch(checked: Boolean, onChange: (Boolean) -> Unit, label: String, enabled: Boolean = true) {
-    val c = astraColors(); val motion = LocalMotion.current; val haptics = LocalHaptics.current; val env = LocalGlass.current
+    val c = astraColors(); val motion = LocalMotion.current; val haptics = LocalHaptics.current
     val track by animateColorAsState(if (checked) c.accent else c.surfaceSunk, motion.spec(200), label = "track")
     val x by animateDpAsState(if (checked) 20.dp else 0.dp, motion.spec(200), label = "thumb")
-    val trackLayer = rememberLayerBackdrop()
-    val base = (if (LocalGlassOverContent.current) env.content else env.page)
-    val elastic = if (env.on && enabled) rememberElastic() else null
     Box(
         Modifier.size(46.dp, 26.dp).graphicsLayer { alpha = if (enabled) 1f else .5f }
             .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, role = Role.Switch) { haptics?.tap(); onChange(!checked) }
-            .then(elastic?.gesture ?: Modifier)
             .semantics { contentDescription = label; stateDescription = if (checked) "On" else "Off" },
     ) {
-        Box(Modifier.matchParentSize().then(if (env.on) Modifier.layerBackdrop(trackLayer) else Modifier).clip(RoundedCornerShape(50)).background(track))
-        val thumb = Modifier.padding(3.dp).offset { androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0) }.size(20.dp)
-        if (env.on && base != null) {
-            // Kyant LiquidToggle pattern: the glass thumb refracts page + track (combined backdrop) and swells while pressed.
-            val combined = rememberCombinedBackdrop(base, trackLayer)
-            Box(thumb.glass(env, GlassRole.Control, Capsule(), c, tint = androidx.compose.ui.graphics.SolidColor(Color.White),
-                tintAlpha = if (env.mode == GlassMode.Full) .55f else .75f, elastic = elastic, elasticStrength = 2.5f, source = combined))
-        } else Box(thumb.shadow(2.dp, CircleShape, ambientColor = c.shadow.copy(alpha = .17f), spotColor = c.shadow.copy(alpha = .17f)).background(Color.White, CircleShape))
+        // Animated values are read in draw/layout lambdas: the toggle animation never recomposes.
+        Box(Modifier.matchParentSize().clip(RoundedCornerShape(50)).drawBehind { drawRect(track) })
+        Box(Modifier.padding(3.dp).offset { androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0) }.size(20.dp)
+            .shadow(2.dp, CircleShape, ambientColor = c.shadow.copy(alpha = .17f), spotColor = c.shadow.copy(alpha = .17f)).background(Color.White, CircleShape))
     }
 }
 
@@ -433,7 +406,7 @@ fun Accordion(title: String, modifier: Modifier = Modifier, content: @Composable
         Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).pressable(label = title, haptic = true) { open = !open }
             .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }.padding(horizontal = 18.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Label(title); AstraIconView(AstraIcons.ArrowRight, c.accentDeep, 18.dp, Modifier.rotate(turn))
+            Label(title); AstraIconView(AstraIcons.ArrowRight, c.accentDeep, 18.dp, Modifier.graphicsLayer { rotationZ = turn })
         }
         AnimatedVisibility(open, enter = expandVertically(tween(motion.ms(240), easing = AstraMotion.liquidEase)) + fadeIn(tween(motion.ms(180))),
             exit = shrinkVertically(tween(motion.ms(240), easing = AstraMotion.liquidEase)) + fadeOut(tween(motion.ms(120)))) {
@@ -447,7 +420,7 @@ fun Accordion(title: String, modifier: Modifier = Modifier, content: @Composable
 /** Bottom sheet used by selects and wheels (`.aqua-select-panel` mobile, `.grit-wheel-dialog`). */
 @Composable
 fun AstraSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    // Inside the app shell sheets render in-window (glass can sample the shared backdrop).
+    // Inside the app shell sheets render in-window, above the shell chrome.
     LocalSheetHost.current?.let { HostedSheet(it, onDismiss, title, content); return }
     val c = astraColors(); val motion = LocalMotion.current
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -483,16 +456,15 @@ fun <T> SelectField(value: T, options: List<Option<T>>, onChange: (T) -> Unit, l
     var open by remember { mutableStateOf(false) }
     val turn by animateFloatAsState(if (open) 180f else 0f, motion.spec(160), label = "chev")
     val current = options.firstOrNull { it.value == value } ?: options.firstOrNull()
-    val env = LocalGlass.current; val elastic = if (env.on && enabled) rememberElastic() else null
     Row(
         modifier.defaultMinSize(minWidth = 150.dp, minHeight = AstraDimens.touch).graphicsLayer { alpha = if (enabled) 1f else .5f }
-            .controlSurface(env, c, elastic).border(1.dp, if (open) c.accentGlowRing() else c.surfaceSunk, RoundedCornerShape(50))
-            .pressable(enabled, label = label, scale = elastic == null) { open = true }.semantics { contentDescription = "$label: ${current?.label}" }
+            .controlSurface(c).border(1.dp, if (open) c.accentGlowRing() else c.surfaceSunk, RoundedCornerShape(50))
+            .pressable(enabled, label = label) { open = true }.semantics { contentDescription = "$label: ${current?.label}" }
             .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Txt(current?.label ?: "", AstraType.body(c.ink, 13.sp, lineHeight = 1.3f), Modifier.weight(1f, fill = false), maxLines = 1)
-        AstraIconView(AstraIcons.ChevronDown, c.accentDeep, 14.dp, Modifier.rotate(turn))
+        AstraIconView(AstraIcons.ChevronDown, c.accentDeep, 14.dp, Modifier.graphicsLayer { rotationZ = turn })
     }
     if (open) AstraSheet({ open = false }) {
         // Lazy + keyed: long lists (24 hours, every commitment) compose only the visible rows.
@@ -511,19 +483,8 @@ fun <T> SelectField(value: T, options: List<Option<T>>, onChange: (T) -> Unit, l
 }
 private fun AstraColors.accentGlowRing() = accent.copy(alpha = .35f)
 
-/** Select / wheel trigger surface: glass control (Lite/Full) or the solid pill (Off). */
-@Composable
-private fun Modifier.controlSurface(env: GlassEnv, c: AstraColors, elastic: ElasticPress?): Modifier =
-    if (env.on) this.glass(env, GlassRole.Control, Capsule(), c, LocalGlassOverContent.current,
-        tint = androidx.compose.ui.graphics.SolidColor(c.surfaceStrong), tintAlpha = if (env.mode == GlassMode.Full) .45f else .6f, elastic = elastic).clip(RoundedCornerShape(50))
-    else this.clip(RoundedCornerShape(50)).background(c.surfaceStrong)
-
-/** Glass tint with a translucent overlay colour mixed in (src-over). */
-fun Color.compositeTint(over: Color): Color {
-    val a = over.alpha + alpha * (1 - over.alpha); if (a == 0f) return Color.Transparent
-    fun ch(o: Float, b: Float) = (o * over.alpha + b * alpha * (1 - over.alpha)) / a
-    return Color(ch(over.red, red), ch(over.green, green), ch(over.blue, blue), a)
-}
+/** Select / wheel trigger surface: the solid pill. */
+private fun Modifier.controlSurface(c: AstraColors): Modifier = this.clip(RoundedCornerShape(50)).background(c.surfaceStrong)
 
 /** `GritWheel`: trigger + snapping wheel sheet (44 dp rows, 220 dp list), Cancel / Done. */
 @Composable
@@ -531,10 +492,9 @@ fun <T> WheelField(value: T, options: List<Option<T>>, onChange: (T) -> Unit, la
     val c = astraColors()
     var open by remember { mutableStateOf(false) }
     val current = options.firstOrNull { it.value == value }
-    val env = LocalGlass.current; val elastic = if (env.on) rememberElastic() else null
     Row(
-        modifier.fillMaxWidth().heightIn(min = AstraDimens.touch).controlSurface(env, c, elastic)
-            .border(1.dp, c.surfaceSunk, RoundedCornerShape(50)).pressable(label = label, scale = elastic == null) { open = true }
+        modifier.fillMaxWidth().heightIn(min = AstraDimens.touch).controlSurface(c)
+            .border(1.dp, c.surfaceSunk, RoundedCornerShape(50)).pressable(label = label) { open = true }
             .semantics { contentDescription = "$label: ${current?.label ?: value}" }.padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -586,23 +546,20 @@ fun InlineConfirm(message: @Composable () -> Unit, confirm: String, onConfirm: (
 
 /**
  * Segmented choice (`.new-commitment-type-row`, `.grit-premium-segments`): sunk track with the
- * active option on a glass pill (Lite/Full) or the solid surface pill (Off).
+ * active option on the solid surface pill.
  */
 @Composable
 fun <T> Segmented(options: List<Option<T>>, selected: T, onSelect: (T) -> Unit, label: String, uppercase: Boolean = false, modifier: Modifier = Modifier) {
-    val c = astraColors(); val env = LocalGlass.current
+    val c = astraColors()
     Row(modifier.clip(RoundedCornerShape(50)).background(c.surfaceSunk).padding(3.dp).semantics { contentDescription = label },
         horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { o ->
             val on = o.value == selected; val isOn = on
-            val elastic = if (env.on && on) rememberElastic() else null
-            val pill = if (!on) Modifier else if (env.on) Modifier.glass(env, GlassRole.Control, Capsule(), c, LocalGlassOverContent.current,
-                tint = androidx.compose.ui.graphics.SolidColor(c.surfaceStrong), tintAlpha = if (env.mode == GlassMode.Full) .55f else .75f, elastic = elastic)
-                else Modifier.background(c.surfaceStrong, RoundedCornerShape(50))
+            val pill = if (!on) Modifier else Modifier.background(c.surfaceStrong, RoundedCornerShape(50))
             val text = if (uppercase) o.label.uppercase() else o.label
             Txt(text, AstraType.body(if (on) c.accentDeep else c.muted, if (uppercase) 11.sp else 12.sp, if (uppercase) FontWeight.Bold else FontWeight.SemiBold, 1.2f)
                 .let { if (uppercase) it.copy(letterSpacing = .06.em) else it },
-                Modifier.then(pill).clip(RoundedCornerShape(50)).pressable(role = Role.RadioButton, label = o.label, scale = elastic == null) { onSelect(o.value) }
+                Modifier.then(pill).clip(RoundedCornerShape(50)).pressable(role = Role.RadioButton, label = o.label) { onSelect(o.value) }
                     .semantics { this.selected = isOn }.padding(horizontal = if (uppercase) 16.dp else 12.dp, vertical = if (uppercase) 10.dp else 8.dp))
         }
     }

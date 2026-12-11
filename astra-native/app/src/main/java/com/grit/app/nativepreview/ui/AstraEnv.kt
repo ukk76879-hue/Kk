@@ -19,13 +19,13 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-/** Motion environment: system "Remove animations", the app's Fluid animations switch, and intensity. */
+/** Motion environment: system "Remove animations" and the app's Fluid animations switch. */
 @Stable
-class AstraMotionEnv(val reduced: Boolean, val scale: Float) {
-    fun ms(base: Int): Int = if (reduced) 0 else (base * scale).toInt()
+class AstraMotionEnv(val reduced: Boolean) {
+    fun ms(base: Int): Int = if (reduced) 0 else base
     fun <T> spec(base: Int, easing: Easing = AstraMotion.fluidEase): AnimationSpec<T> = if (reduced) snap() else tween(ms(base), easing = easing)
 }
-val LocalMotion = staticCompositionLocalOf { AstraMotionEnv(false, 1f) }
+val LocalMotion = staticCompositionLocalOf { AstraMotionEnv(false) }
 
 /** grit-fluid haptics: one light tick per deliberate tap/switch, throttled to 85 ms; off with the setting or reduced motion. */
 @Stable

@@ -24,10 +24,6 @@ import com.grit.app.nativepreview.MainActivity
 import com.grit.app.nativepreview.data.AstraStore
 import com.grit.app.nativepreview.data.LocalPrefs
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assert
@@ -50,15 +46,9 @@ import org.robolectric.annotation.Config
 
 /**
  * Whole-app regression on the JVM (Robolectric + Compose UI test): drives the real MainActivity
- * through onboarding, navigation, commitment tracking, progress, settings, glass modes, Shield and
- * activity recreation, asserting both the UI and the persisted state. Not a substitute for device tests.
- *
- * Input: real touch injection while glass is Off. Robolectric's LEGACY graphics does not implement
- * Path.op, so Compose hit testing inside a Generic outline (Kyant continuous-corner clip, used by
- * glass surfaces) always misses; NATIVE graphics fixes that but cannot compile the AGSL lens shader.
- * While glass is Lite/Full, or inside a sheet (continuous-corner clip), clicks therefore go through
- * the semantics OnClick action (same handler).
- * [GlassHitTestNativeTest] verifies touch hit testing through that outline under NATIVE graphics.
+ * through onboarding, navigation, commitment tracking, progress, settings, Shield and activity
+ * recreation with real touch injection, asserting both the UI and the persisted state. Not a
+ * substitute for device tests.
  */
 @RunWith(RobolectricTestRunner::class)
 // Pixel-class screen: Robolectric's default 320×470 px puts in-content buttons under the floating nav.
@@ -71,19 +61,7 @@ class AppRegressionTest {
     private val tab = { label: String -> hasText(label).and(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)) }
     private lateinit var scenario: ActivityScenario<MainActivity>
 
-    /** Touch is reliable unless an ancestor clips to a Generic outline (glass, Kyant continuous corners): no Path.op in LEGACY. */
-    private fun SemanticsNodeInteraction.touchable(): Boolean {
-        if (prefs.appearance.value.glassMode != "off") return false
-        var n: androidx.compose.ui.semantics.SemanticsNode? = fetchSemanticsNode()
-        while (n != null) {
-            val shape = n.config.getOrElseNullable(SemanticsProperties.Shape) { null }
-            if (shape != null && shape.createOutline(Size(100f, 100f), LayoutDirection.Ltr, Density(1f)) is Outline.Generic) return false
-            n = n.parent
-        }
-        return true
-    }
-    private fun SemanticsNodeInteraction.tap(): SemanticsNodeInteraction =
-        if (touchable()) performClick() else performSemanticsAction(SemanticsActions.OnClick)
+    private fun SemanticsNodeInteraction.tap(): SemanticsNodeInteraction = performClick()
     private fun waitText(t: String, ms: Long = 10_000) = try {
         rule.waitUntil(ms) { rule.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
     } catch (e: Throwable) { println(rule.onRoot().printToString(Int.MAX_VALUE)); throw AssertionError("text not found: $t", e) }
@@ -98,7 +76,6 @@ class AppRegressionTest {
     private fun waitFor(ms: Long = 10_000, cond: () -> Boolean) = rule.waitUntil(ms) { cond() }
 
     @Test fun fullRegression() {
-        prefs.setAppearance(prefs.appearance.value.copy(glassMode = "off"))
         scenario = ActivityScenario.launch(MainActivity::class.java)
         // ---- cold launch: two-second launch overlay, then onboarding
         // The test clock waits for finite animations: the cold launch must have held the frame clock
@@ -160,18 +137,17 @@ class AppRegressionTest {
         waitFor { store.state.value.commitments.none { it.name == "Study" } }
         assertTrue(store.state.value.dayRecords.none { it.commitmentId == study.id })
 
-        // ---- Settings: theme, glass modes, persisted
+        // ---- Settings: theme persisted, single visual configuration (no glass / intensity settings)
         clickDesc("Settings"); waitText("Settings")
         click("APPEARANCE")
         clickDesc("Dark theme")
         waitFor { store.state.value.settings.theme == "dark" }
-        for (mode in listOf("Lite", "Full", "Off")) {
-            click(mode); waitFor { LocalPrefs.get(ctx).appearance.value.glassMode == mode.lowercase() }
-            go("Today"); waitText("Walk"); go("Progress"); waitText("COMPLETION"); go("Shield"); waitText("Distraction blockers".uppercase())
-            clickDesc("Settings"); waitText("APPEARANCE")
-            if (rule.onAllNodesWithText("Glass").fetchSemanticsNodes().isEmpty()) click("APPEARANCE")
-            waitText("Glass")
-        }
+        waitText("Fluid animations")
+        assertTrue(rule.onAllNodesWithText("Glass").fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("Animation intensity").fetchSemanticsNodes().isEmpty())
+        go("Today"); waitText("Walk"); go("Progress"); waitText("COMPLETION"); go("Shield"); waitText("Distraction blockers".uppercase())
+        clickDesc("Settings"); waitText("APPEARANCE")
+        if (rule.onAllNodesWithText("Dark theme").fetchSemanticsNodes().isEmpty()) click("APPEARANCE")
         clickDesc("Dark theme")
         waitFor { store.state.value.settings.theme == "light" }
 
