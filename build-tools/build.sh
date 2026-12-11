@@ -7,14 +7,14 @@
 #   APKTOOL_JAR       apktool jar
 # Signing env (passwords are passed to apksigner via env:, never on the command line):
 #   SIGN_KEYSTORE, SIGN_KEY_ALIAS, SIGN_KEYSTORE_PASS, SIGN_KEY_PASS
-# Optional: VERSION_CODE (default 3), OUT (default dist/GRIT-Notch-Ring.apk), WORK (default build/)
+# Optional: VERSION_CODE (default 4), OUT (default dist/GRIT-Notch-Ring.apk), WORK (default build/)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC_APK="$REPO/GRIT-AXIOM-Theme.apk"
 WORK="${WORK:-$REPO/build}"
 OUT="${OUT:-$REPO/dist/GRIT-Notch-Ring.apk}"
-VERSION_CODE="${VERSION_CODE:-3}"
+VERSION_CODE="${VERSION_CODE:-4}"
 JS_REL="assets/public/assets/index-grit-axiom-polish.js"
 : "${BUILD_TOOLS:?}" "${ANDROID_JAR:?}" "${APKTOOL_JAR:?}"
 : "${SIGN_KEYSTORE:?}" "${SIGN_KEY_ALIAS:?}" "${SIGN_KEYSTORE_PASS:?}" "${SIGN_KEY_PASS:?}"
