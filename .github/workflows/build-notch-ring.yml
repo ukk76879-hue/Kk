@@ -8,6 +8,8 @@ on:
       - NotchRingPlugin.java
       - NotchRingService.java
       - patch_bundle.py
+      - app-limits/**
+      - tests/**
       - build-tools/**
       - .github/workflows/build-notch-ring.yml
   pull_request:
@@ -21,6 +23,8 @@ env:
   PLATFORM: android-35
   APKTOOL_VERSION: "3.0.3"
   APKTOOL_SHA256: dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423
+  DEX2JAR_VERSION: "2.4.39"
+  DEX2JAR_SHA256: e969c5b5bd035265fcfb3841e189f4e98ba7289ad37b4078aec0b25d3b84908a
 
 jobs:
   build:
@@ -48,6 +52,15 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/tools/apktool.jar" \
             "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar"
           echo "${APKTOOL_SHA256}  $RUNNER_TEMP/tools/apktool.jar" | sha256sum -c -
+
+      - name: Install dex2jar (checksum pinned; APK classes become the compile classpath)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/d2j.zip" \
+            "https://github.com/ThexXTURBOXx/dex2jar/releases/download/${DEX2JAR_VERSION}/dex-tools-${DEX2JAR_VERSION}.zip"
+          echo "${DEX2JAR_SHA256}  $RUNNER_TEMP/d2j.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/d2j.zip" -d "$RUNNER_TEMP/tools"
+          chmod +x "$RUNNER_TEMP/tools/dex-tools-${DEX2JAR_VERSION}"/*.sh
+          echo "DEX2JAR=$RUNNER_TEMP/tools/dex-tools-${DEX2JAR_VERSION}" >> "$GITHUB_ENV"
 
       - name: Install JS verification deps
         run: npm ci --no-audit --no-fund
@@ -83,6 +96,11 @@ jobs:
           export APKTOOL_JAR="$RUNNER_TEMP/tools/apktool.jar"
           export OUT="$GITHUB_WORKSPACE/dist/GRIT-Notch-Ring.apk"
           bash build-tools/build.sh
+
+      - name: Test App Limits and existing blockers (Robolectric, classes from the built APK)
+        run: |
+          export ANDROID_JAR="$ANDROID_SDK_ROOT/platforms/$PLATFORM/android.jar"
+          bash tests/run.sh
 
       - name: Remove signing material
         if: always()
