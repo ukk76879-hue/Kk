@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.grit.app.nativepreview"
-    compileSdk = 35
+    compileSdk = 36
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
@@ -16,8 +16,8 @@ android {
         applicationId = "com.grit.app.nativepreview"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "2.0-phase3"
+        versionCode = 4
+        versionName = "2.0-phase4"
     }
 
     buildTypes {
@@ -40,23 +40,26 @@ kotlin { jvmToolchain(17) }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.03.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     // Persistent storage: Room for the-architect stores, DataStore for settings and local preferences.
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
+    implementation("androidx.room:room-runtime:2.8.4")
+    implementation("androidx.room:room-ktx:2.8.4")
+    ksp("androidx.room:room-compiler:2.8.4")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    // Kyant0 AndroidLiquidGlass (backdrop): genuine refraction/lens glass via RuntimeShader + RenderEffect.
+    implementation("io.github.kyant0:backdrop:1.0.6")
+    implementation("io.github.kyant0:shapes:1.2.0")   // RoundedRectangle / Capsule (rounded-rect SDF for lens)
 
     // Parity tests (JVM/Robolectric): native port vs. the original app logic and services.
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
-    testImplementation("androidx.room:room-testing:2.6.1")
+    testImplementation("androidx.room:room-testing:2.8.4")
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.compose.ui:ui-tooling-preview")
 }

@@ -100,20 +100,16 @@ fun SettingsScreen() {
         Txt("Settings", AstraType.display(30.sp, c.ink), Modifier.padding(top = 8.dp, bottom = 4.dp))
         Accordion("Appearance") {
             SwitchRow("Dark theme", st.theme == "dark", { on -> update { it.copy(theme = if (on) "dark" else "light") } }, divider = false)
-            SwitchRow("Glass navigation", ap.glass, { prefs.setAppearance(ap.copy(glass = it)) })
+            SettingsRow("Glass") {
+                Segmented(listOf(Option("off", "Off"), Option("lite", "Lite"), Option("full", "Full")), ap.glassMode,
+                    { prefs.setAppearance(ap.copy(glassMode = it, glass = it != "off")) }, "Glass")
+            }
             SwitchRow("Fluid animations", ap.motion, { prefs.setAppearance(ap.copy(motion = it)) })
             SwitchRow("Haptic feedback", ap.haptics, { prefs.setAppearance(ap.copy(haptics = it)) })
             SwitchRow("Celebration effects", ap.celebration, { prefs.setAppearance(ap.copy(celebration = it)) })
             SettingsRow("Animation intensity") {
-                Row(Modifier.clip(RoundedCornerShape(50)).background(c.surfaceSunk).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    listOf("minimal", "balanced", "fluid").forEach { v ->
-                        val on = ap.intensity == v
-                        Txt(v.replaceFirstChar { it.uppercase() }, AstraType.body(if (on) c.accentDeep else c.muted, 12.sp, FontWeight.SemiBold, 1.2f),
-                            Modifier.clip(RoundedCornerShape(50)).background(if (on) c.surfaceStrong else Color.Transparent)
-                                .pressable(role = Role.Button, label = v) { prefs.setAppearance(ap.copy(intensity = v)) }.semantics { selected = on }
-                                .padding(horizontal = 12.dp, vertical = 8.dp))
-                    }
-                }
+                Segmented(listOf("minimal", "balanced", "fluid").map { Option(it, it.replaceFirstChar { ch -> ch.uppercase() }) }, ap.intensity,
+                    { prefs.setAppearance(ap.copy(intensity = it)) }, "Animation intensity")
             }
             SettingsRow("Progress layout") { SelectField(gp.layout, listOf(Option("compact", "Compact"), Option("standard", "Standard"), Option("detailed", "Detailed")),
                 { prefs.setProgress(gp.copy(layout = it)) }, "Progress layout") }
@@ -346,7 +342,7 @@ fun WelcomeScreen(onDone: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf(prefs.userName) }
     val ready = name.isNotBlank()
     fun submit() { val n = capitalizeName(name); if (n.isNotEmpty()) { prefs.userName = n; onDone(n) } }
-    Box(Modifier.fillMaxSize().background(c.fieldA).padding(20.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
         Lens(Modifier.widthIn(max = 560.dp)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 25.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
