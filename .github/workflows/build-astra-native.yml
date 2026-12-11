@@ -1,4 +1,4 @@
-name: Build Astra Native preview
+name: Build Astra Native
 
 on:
   push:
@@ -13,26 +13,53 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: astra-native
     steps:
       - uses: actions/checkout@v4
+      # JDK 17 builds; JDK 21 runs the JVM tests (Kyant backdrop ships Java 21 bytecode).
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: |
+            21
+            17
       - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-36 build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build, lint and parity-test debug preview (com.grit.app.nativepreview)
-        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:testDebugUnitTest --console=plain
+      - name: Release signing (repository secrets; falls back to the debug key when absent)
+        env:
+          KEYSTORE_B64: ${{ secrets.GRIT_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.GRIT_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.GRIT_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.GRIT_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            KS="$RUNNER_TEMP/release.jks"; printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+            { echo "SIGN_KEYSTORE=$KS"; echo "SIGN_KEYSTORE_PASS=$KEYSTORE_PASS"; echo "SIGN_KEY_ALIAS=$KEY_ALIAS"; echo "SIGN_KEY_PASS=$KEY_PASS"; } >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing secrets: release APKs use the debug key and cannot update an installed release."
+          fi
+      - name: Build, lint and test (preview + production)
+        run: >
+          ./gradlew :app:assemblePreviewDebug :app:assemblePreviewRelease :app:assembleProductionRelease
+          :app:lintPreviewDebug :app:lintProductionRelease
+          :app:testPreviewDebugUnitTest :app:testProductionDebugUnitTest
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 --console=plain
+      - name: Migration bridge test (original storage → webview-migration.js)
+        working-directory: astra-native/parity
+        run: |
+          npm install --no-save --no-package-lock fake-indexeddb@6.2.9
+          TZ=UTC node migration-test.js
+      - run: cp app/build/outputs/apk/production/release/app-production-release.apk Astra-Native-2.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Astra-Native-Foundation-Preview
+          name: Astra-Native-2.0
           path: |
-            astra-native/app/build/outputs/apk/debug/app-debug.apk
-            astra-native/app/build/outputs/apk/release/app-release.apk
+            astra-native/Astra-Native-2.0.apk
+            astra-native/app/build/outputs/apk/preview/release/app-preview-release.apk
+            astra-native/app/build/outputs/mapping/productionRelease/mapping.txt
           if-no-files-found: error

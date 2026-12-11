@@ -1,0 +1,120 @@
+{
+ "status": "ok",
+ "localStorage": {
+  "grit_user_name": "Tester",
+  "grit_theme_cache": "dark",
+  "grit_premium_appearance_v1": "{\"glass\":false,\"motion\":true,\"haptics\":false,\"celebration\":true,\"intensity\":\"fluid\"}",
+  "grit_progress_display_v1": "{\"layout\":\"detailed\",\"period\":14,\"graph\":false,\"height\":\"large\"}"
+ },
+ "export": {
+  "version": 1,
+  "commitments": [
+   {
+    "id": "152eb6c2-ef44-43c6-8f2a-8e0a6e9f80c2",
+    "name": "Walk",
+    "dailyTargetSeconds": 0,
+    "durationDays": 3,
+    "trackingType": "COMPLETION",
+    "startDate": "2026-12-10",
+    "endDate": "2026-12-12",
+    "createdAt": 1797011988988
+   },
+   {
+    "id": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02",
+    "name": "Study",
+    "dailyTargetSeconds": 5400,
+    "durationDays": 5,
+    "trackingType": "DURATION",
+    "startDate": "2026-12-09",
+    "endDate": "2026-12-13",
+    "createdAt": 1797011988983
+   }
+  ],
+  "dayRecords": [
+   {
+    "id": "152eb6c2-ef44-43c6-8f2a-8e0a6e9f80c2_2026-12-10",
+    "commitmentId": "152eb6c2-ef44-43c6-8f2a-8e0a6e9f80c2",
+    "date": "2026-12-10",
+    "targetSeconds": 0,
+    "elapsedSeconds": 0,
+    "status": "DONE",
+    "completedAt": 1765400000000
+   },
+   {
+    "id": "152eb6c2-ef44-43c6-8f2a-8e0a6e9f80c2_2026-12-11",
+    "commitmentId": "152eb6c2-ef44-43c6-8f2a-8e0a6e9f80c2",
+    "date": "2026-12-11",
+    "targetSeconds": 0,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   {
+    "id": "152eb6c2-ef44-43c6-8f2a-8e0a6e9f80c2_2026-12-12",
+    "commitmentId": "152eb6c2-ef44-43c6-8f2a-8e0a6e9f80c2",
+    "date": "2026-12-12",
+    "targetSeconds": 0,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   {
+    "id": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02_2026-12-09",
+    "commitmentId": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02",
+    "date": "2026-12-09",
+    "targetSeconds": 5400,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   {
+    "id": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02_2026-12-10",
+    "commitmentId": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02",
+    "date": "2026-12-10",
+    "targetSeconds": 5400,
+    "elapsedSeconds": 1234.5,
+    "status": "PARTIAL"
+   },
+   {
+    "id": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02_2026-12-11",
+    "commitmentId": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02",
+    "date": "2026-12-11",
+    "targetSeconds": 5400,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   {
+    "id": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02_2026-12-12",
+    "commitmentId": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02",
+    "date": "2026-12-12",
+    "targetSeconds": 5400,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   },
+   {
+    "id": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02_2026-12-13",
+    "commitmentId": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02",
+    "date": "2026-12-13",
+    "targetSeconds": 5400,
+    "elapsedSeconds": 0,
+    "status": "NOT_STARTED"
+   }
+  ],
+  "timerState": {
+   "id": "current",
+   "commitmentId": "62b3d00a-16b6-41b8-9cc0-4f541edf4d02",
+   "dayDate": "2026-12-11",
+   "status": "paused",
+   "baselineSeconds": 10,
+   "accumulatedSeconds": 20.25,
+   "runStartedAt": null
+  },
+  "settings": {
+   "id": "app",
+   "theme": "dark",
+   "notificationsEnabled": true,
+   "hasOnboarded": true,
+   "reminderSound": false,
+   "reminderVibration": true,
+   "reminderFrequency": "EVERY_3H",
+   "dailyResetHour": 4
+  }
+ }
+}
