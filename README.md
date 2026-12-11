@@ -26,12 +26,15 @@ This is a source patch, **not an APK**. It is tailored to the GRIT-AXIOM-Theme.a
 
 ## Binary patch build (no source rebuild)
 
-`build-tools/build.sh` patches `GRIT-AXIOM-Theme.apk` in place and outputs `GRIT-Notch-Ring.apk`:
+`build-tools/build.sh` patches `GRIT-AXIOM-Theme.apk` in place and outputs `GRIT-Notch-Ring.apk` with the floating focus pill and App Limits (`app-limits/`, from `GRIT-App-Limits-Merge-Patch.zip`):
 
-- Decodes the APK with apktool. Merges the permissions and `NotchRingService` above into the manifest, adds `registerPlugin(NotchRingPlugin.class)` before `super.onCreate` in `MainActivity`, and bumps `versionCode` to 2.
-- Runs `patch_bundle.py` on `index-grit-axiom-polish.js` and checks the result with `verify_js.mjs`, which confirms the module parses and the injected code binds to the bundle's Capacitor and React variables.
-- Compiles both Java files against android.jar plus signature-matched Capacitor stubs in `build-tools/stubs/`, which are never packaged. d8 turns them into `classes11.dex`.
-- Rebuilds the APK from the original archive. Only `AndroidManifest.xml`, `classes8.dex` (MainActivity) and the JS bundle are replaced, and `classes11.dex` is added. `resources.arsc`, the themes, the blocker and every other entry stay byte-identical. The script then checks that the manifest resource IDs are unchanged, zipaligns the APK, signs it (v1, v2 and v3) and verifies it.
+- Decodes the APK with apktool. `patch_decoded.py` adds the focus-pill permissions, service and `MainActivity` registration and sets `versionCode` (6). `app-limits/integrate_decoded.py` adds `PACKAGE_USAGE_STATS`, launcher/home `<queries>`, registers `AppLimitsPlugin` in `capacitor.plugins.json`, and hooks `AppLimits.attach/detach` into the existing `DistractionBlocker` (no second accessibility service).
+- Web: `patch_bundle.py` (focus pill), then `build-tools/apply_app_limits_axiom.py`. The upstream `apply_app_limits.py` targets the Pearl layout's Shield screen, which this AXIOM build does not have, so the same UI is placed on the Settings screen after the blocker and focus-pill switches, with the same reset-hour sync and CSS. `verify_js.mjs` checks the bundle parses and all injected code binds to the bundle's Capacitor/React variables.
+- Native: the four Java files are compiled against android.jar plus the APK's own classes (dex2jar), so they link against the exact Capacitor/AndroidX versions shipped. d8 output (feature classes only) becomes `classes11.dex`.
+- Rebuilds the APK from the original archive: only the manifest, `classes8.dex` (MainActivity), `classes9.dex` (DistractionBlocker hooks), `capacitor.plugins.json`, `index.html` and the JS bundle change; `grit-app-limits.css` and `classes11.dex` are added. Resources and every other entry stay byte-identical. Then manifest-ID check, zipalign, v1/v2/v3 signing and verification.
+- Fix to the upstream UI: its element helper passed `children: []` to `<input>`, which crashes React (error #137, white screen) when opening the app picker or the limit editor.
+
+Tests: `tests/run.sh` extracts the patched `DistractionBlocker` and new classes from the built APK and runs Robolectric tests (`tests/robolectric/`): per-app limit storage, eligibility, foreground-only usage accounting, screen-off and daily-reset handling, HOME on an exhausted app with other limits independent, no effect on unselected/disabled apps or without usage access, filter restore, and the original Reels/Shorts blocking and switches. `tests/web/native-bridge-mock.js` fakes the Capacitor Android bridge for browser checks of the Settings UI. Neither replaces testing on a phone.
 
 CI: `.github/workflows/build-notch-ring.yml` uploads the artifact `GRIT-Notch-Ring`. Set the repository secrets `GRIT_KEYSTORE_BASE64`, `GRIT_KEYSTORE_PASSWORD`, `GRIT_KEY_ALIAS` and `GRIT_KEY_PASSWORD` to sign with a persistent key. Without them, CI signs with a throwaway key.
 

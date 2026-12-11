@@ -1,37 +1,45 @@
 """Assemble the patched APK from the ORIGINAL archive, replacing only changed entries.
 
-resources.arsc, res/, native libs and every untouched dex/asset stay byte-identical to
-GRIT-AXIOM-Theme.apk. Only the manifest, the MainActivity dex, the themed JS bundle and a
-new dex with the notch-ring classes differ.
-Usage: python assemble.py ORIGINAL.apk APKTOOL_BUILT.apk PATCHED_JS NOTCH_DEX OUT_UNSIGNED.apk
+resources.arsc, res/, and every untouched dex/asset stay byte-identical to
+GRIT-AXIOM-Theme.apk. Replaced: the manifest, the dex files whose smali was patched
+(taken from the apktool rebuild), and any asset whose decoded copy was modified.
+New assets and one new dex with the feature classes are added.
+Usage: python assemble.py ORIGINAL.apk APKTOOL_BUILT.apk DECODED_DIR FEATURE_DEX OUT.apk CHANGED_DEX...
 """
+import pathlib
 import sys
 import zipfile
 
-original, rebuilt, patched_js, notch_dex, out = sys.argv[1:6]
-JS = "assets/public/assets/index-grit-axiom-polish.js"
-MAIN_ACTIVITY_DEX = "classes8.dex"
+original, rebuilt, decoded, feature_dex, out, *changed_dex = sys.argv[1:]
+decoded = pathlib.Path(decoded)
+if not changed_dex:
+    sys.exit("assemble: no patched dex given")
 
 with zipfile.ZipFile(original) as src, zipfile.ZipFile(rebuilt) as reb:
     names = src.namelist()
-    if JS not in names or MAIN_ACTIVITY_DEX not in names:
-        sys.exit("assemble: original APK layout is unexpected")
-    if b"Lcom/grit/app/MainActivity;" not in src.read(MAIN_ACTIVITY_DEX):
-        sys.exit(f"assemble: MainActivity is not in {MAIN_ACTIVITY_DEX}")
-    rebuilt_main = next(
-        (n for n in reb.namelist() if n.endswith(".dex") and b"Lcom/grit/app/NotchRingPlugin;" in reb.read(n)
-         and b"Lcom/grit/app/MainActivity;" in reb.read(n)),
-        None,
-    )
-    if rebuilt_main is None:
-        sys.exit("assemble: patched MainActivity dex not found in rebuilt APK")
+    replacements = {"AndroidManifest.xml": reb.read("AndroidManifest.xml")}
+    for dex in changed_dex:
+        if dex not in names or dex not in reb.namelist():
+            sys.exit(f"assemble: {dex} missing from original or rebuilt APK")
+        replacements[dex] = reb.read(dex)
+    # Assets: replace modified ones, add new ones.
+    added = {}
+    for f in sorted((decoded / "assets").rglob("*")):
+        if not f.is_file():
+            continue
+        name = f.relative_to(decoded).as_posix()
+        data = f.read_bytes()
+        if name in names:
+            if src.read(name) != data:
+                replacements[name] = data
+        else:
+            added[name] = data
+    for name in names:
+        if name.startswith("assets/") and not (decoded / name).is_file():
+            sys.exit(f"assemble: decoded asset missing: {name}")
     dex_numbers = [int(n[7:-4] or 1) for n in names if n.startswith("classes") and n.endswith(".dex") and "/" not in n]
     new_dex = f"classes{max(dex_numbers) + 1}.dex"
-    replacements = {
-        "AndroidManifest.xml": reb.read("AndroidManifest.xml"),
-        MAIN_ACTIVITY_DEX: reb.read(rebuilt_main),
-        JS: open(patched_js, "rb").read(),
-    }
+    added[new_dex] = open(feature_dex, "rb").read()
     with zipfile.ZipFile(out, "w") as dst:
         for info in src.infolist():
             if info.filename.startswith("META-INF/") and info.filename.upper().endswith((".SF", ".RSA", ".DSA", ".EC", "MANIFEST.MF")):
@@ -43,7 +51,8 @@ with zipfile.ZipFile(original) as src, zipfile.ZipFile(rebuilt) as reb:
             zi.compress_type = info.compress_type
             zi.external_attr = info.external_attr
             dst.writestr(zi, data)
-        zi = zipfile.ZipInfo(new_dex, date_time=(1981, 1, 1, 1, 1, 2))
-        zi.compress_type = zipfile.ZIP_DEFLATED
-        dst.writestr(zi, open(notch_dex, "rb").read())
-print(f"assemble: wrote {out} (notch dex as {new_dex})")
+        for name, data in added.items():
+            zi = zipfile.ZipInfo(name, date_time=(1981, 1, 1, 1, 1, 2))
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            dst.writestr(zi, data)
+print(f"assemble: replaced {sorted(replacements)}; added {sorted(added)}")

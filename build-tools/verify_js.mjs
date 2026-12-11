@@ -16,21 +16,26 @@ const initText = (name) => {
   return def ? src.slice(def.node.init.range[0], def.node.init.range[1]) : '';
 };
 
-for (const n of ['gritNotchRing', 'useGritNotchRing', 'GritNotchRingSettings', 'GritInlineBlockerSettings', 'xa', '_', 'F']) v(n);
+for (const n of ['gritAppLimits', 'GritAppLimits', 'Po', 'gritNotchRing', 'useGritNotchRing', 'GritNotchRingSettings', 'GritInlineBlockerSettings', 'xa', '_', 'F']) v(n);
 if (initText('Qn') !== 'Zn.registerPlugin') fail(`Qn is "${initText('Qn')}", expected Zn.registerPlugin`);
 if (!initText('Zn').includes('Capacitor')) fail('Zn is not the Capacitor global');
 if (initText('gritNotchRing') !== "Qn('NotchRing')") fail('gritNotchRing init mismatch');
+if (initText('gritAppLimits') !== "Qn('AppLimits')") fail('gritAppLimits init mismatch');
 
 // Every identifier referenced inside the injected functions must resolve (no new globals).
-const allowedGlobals = new Set(['document', 'window', 'Event', 'Boolean', 'Number']);
+const allowedGlobals = new Set(['document', 'window', 'Event', 'Boolean', 'Number', 'String', 'Math', 'setInterval', 'clearInterval', 'undefined']);
+const injected = new Set(['useGritNotchRing', 'GritNotchRingSettings', 'GritAppLimits']);
 for (const scope of manager.scopes) {
   const block = scope.block;
   const owner = block.id?.name || '';
   let p = scope; let inInjected = false;
-  while (p) { const n = p.block.id?.name; if (n === 'useGritNotchRing' || n === 'GritNotchRingSettings') inInjected = true; p = p.upper; }
+  while (p) { const n = p.block.id?.name; if (injected.has(n)) inInjected = true; p = p.upper; }
   if (!inInjected) continue;
   for (const ref of scope.references) {
     if (!ref.resolved && !allowedGlobals.has(ref.identifier.name)) fail(`unresolved ${ref.identifier.name} in ${owner || 'injected code'}`);
   }
 }
-console.log('verify_js: bundle parses and notch-ring bindings resolve');
+// Po's injected reset-hour effect must use the module-level plugin proxy.
+const po = manager.scopes.find((sc) => sc.block.id?.name === 'Po' && sc.upper === mod);
+if (!po || !po.through.some((r) => r.identifier.name === 'gritAppLimits' && r.resolved === v('gritAppLimits'))) fail('Po reset-hour sync not bound to gritAppLimits');
+console.log('verify_js: bundle parses; focus-pill and app-limits bindings resolve');
