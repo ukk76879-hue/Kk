@@ -3,6 +3,9 @@
 package com.grit.app.nativepreview.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -80,7 +83,7 @@ fun TodayScreen() {
     val name = capitalizeName(prefs.userName).ifEmpty { "Today" }
     val completionItems = items.filter { it.trackingType == TrackingType.COMPLETION }
     val durationItems = items.filter { it.trackingType == TrackingType.DURATION }
-    var chosenType by rememberSaveable { mutableStateOf<String?>(null) }
+    var chosenType by rememberSaveable(nav.todaySelection) { mutableStateOf<String?>(nav.todaySelection?.substringBefore(":")) }
     val selectedType = chosenType?.let { TrackingType.valueOf(it) } ?: TrackingType.DURATION
     val visibleItems = if (selectedType == TrackingType.COMPLETION) completionItems else durationItems
     val visibleComplete = visibleItems.filter { it.complete }
@@ -107,13 +110,16 @@ fun TodayScreen() {
         )
     }
 
-    BoxWithConstraints {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp; val narrow = maxWidth < 380.dp
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Header: date eyebrow, greeting, completion meter.
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Eyebrow(formatLongDate(day))
-                DisplayTitle("$name,", "", size = if (narrow) 27f else 32f)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    DisplayTitle("$name,", "", size = if (narrow) 27f else 32f, modifier = Modifier.weight(1f))
+                    IconCircleButton(AstraIcons.Plus, "Add commitment", { nav.go(Routes.New) }, background = androidx.compose.ui.graphics.SolidColor(c.accentTint))
+                }
                 val isCompletion = selectedType == TrackingType.COMPLETION
                 androidx.compose.runtime.key(selectedType) {
                     JourneyCard(if (isCompletion) "Completion" else "Duration", visibleItems.size,
@@ -122,6 +128,7 @@ fun TodayScreen() {
                 JourneyTaskSelector(selectedType) { chosenType = it.name }
 
             }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val err = localError ?: s.error
             if (err != null) Lens {
                 Row(Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -155,6 +162,7 @@ fun TodayScreen() {
                     }
                 }
             }
+            }
         }
     }
 }
@@ -185,9 +193,11 @@ private fun TodayCard(item: TodayItem, controls: TodayControls, timer: TimerStat
                 if (completion) Box(Modifier.size(44.dp).clip(DropRadiusShape).background(if (done) Brush.linearGradient(listOf(c.accent, c.accentDeep))
                     else Brush.linearGradient(listOf(c.surfaceSunk, c.surfaceSunk))), contentAlignment = Alignment.Center) {
                     AstraIconView(AstraIcons.Check, if (done) (if (c.dark) Color(0xFF171326) else Color.White) else c.muted, 20.dp)
-                } else FocusLens(item.percent, 44.dp, variant = LensVariant.Drop,
+                } else if (done) Box(Modifier.size(44.dp).clip(DropRadiusShape).background(c.positive.copy(alpha = .15f)), contentAlignment = Alignment.Center) {
+                    AstraIconView(AstraIcons.Check, c.positive, 20.dp)
+                } else FocusLens((100.0 - item.percent).coerceIn(0.0, 100.0), 44.dp, variant = LensVariant.Drop,
                     state = if (done) LensState.Done else if (running) LensState.Running else LensState.Idle) {
-                    Txt(item.percent.roundToInt().toString(), AstraType.body(Color.White, 12.sp, FontWeight(750), 1.1f))
+                    Txt((100.0 - item.percent).coerceIn(0.0, 100.0).roundToInt().toString() + "%", AstraType.body(if (item.percent < 50) c.ctaText else c.ink, 11.sp, FontWeight(750), 1.1f))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -201,7 +211,7 @@ private fun TodayCard(item: TodayItem, controls: TodayControls, timer: TimerStat
                             Meta("Elapsed", formatClock(item.liveElapsed))
                             if (!done) Meta("Left", formatClock(item.remaining))
                         }
-                        if (!compact) ProgressTrack((item.percent / 100).toFloat(),
+                        if (!compact) ProgressTrack((1.0 - item.percent / 100).coerceIn(0.0, 1.0).toFloat(),
                             if (done) listOf(c.positive, c.accentDeep) else listOf(c.accentBright, c.accent))
                     }
                 }
@@ -242,12 +252,7 @@ private fun EmptyToday() {
     val c = astraColors(); val nav = LocalNav.current
     Lens {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.size(25.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(50, 50, 50, 12))
-                .background(Brush.linearGradient(listOf(c.accentTint, c.accent))))
-            Eyebrow("Still water")
-            DisplayTitle("The surface is ", "calm.", size = 26f)
-            Txt("Astra moves on a single current. Set your first commitment and the day begins to fill with something you can measure.",
-                AstraType.body(c.muted, 13.sp))
+            DisplayTitle("Begin your ", "journey.", size = 26f)
             AstraButton("New commitment", { nav.go(com.grit.app.nativepreview.ui.Routes.New) }, Modifier.padding(top = 3.dp), BtnKind.Primary)
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 0.dp).background(c.divider).size(1.dp))

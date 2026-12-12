@@ -13,8 +13,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 35
-        versionCode = 232
-        versionName = "2.3.2"
+        versionCode = 233
+        versionName = "2.3.3"
     }
 
     // Release signing for the production package. Supplied by environment (CI secrets / local file);
@@ -85,6 +85,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
+    implementation("io.github.kyant0:backdrop:1.0.6")
+    implementation("io.github.kyant0:shapes:1.2.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")   // installs the baseline profile on non-Play installs
     // Persistent storage: Room for the-architect stores, DataStore for settings and local preferences.

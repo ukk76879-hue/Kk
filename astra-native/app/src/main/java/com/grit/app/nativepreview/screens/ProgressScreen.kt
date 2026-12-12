@@ -44,16 +44,16 @@ fun ProgressScreen() {
     val store = LocalStore.current; val prefs = LocalPrefsStore.current; val c = astraColors(); val motion = LocalMotion.current
     val s by store.state.collectAsStateWithLifecycle(); val gp by prefs.progress.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf("all") }
-    val compact = gp.layout == "compact"
-    val ring: Dp = when (gp.layout) { "compact" -> 76.dp; "standard" -> 104.dp; else -> 128.dp }
+    val compact = false
+    val ring: Dp = 112.dp
     val records = remember(s.dayRecords, filter) { if (filter == "all") s.dayRecords else s.recordsFor(filter) }
     val sum = remember(records, s.settings.dailyResetHour) { summarize(records, s.settings.dailyResetHour) }
     val options = remember(s.commitments) { listOf(Option("all", "Overall progress")) + s.commitments.map { Option(it.id, it.name) } }
     val bars = remember(records, gp.period) { records.sortedBy { it.date }.takeLast(gp.period) }
     val maxTarget = remember(bars) { maxOf(1L, bars.maxOfOrNull { it.targetSeconds } ?: 1L) }
-    val chartHeight = when (gp.height) { "small" -> 70.dp; "medium" -> 116.dp; "large" -> 168.dp; else -> if (compact) 76.dp else if (gp.layout == "standard") 116.dp else 168.dp }
+    val chartHeight = when (gp.height) { "small" -> 38.dp; "medium" -> 50.dp; "large" -> 66.dp; else -> 48.dp }
 
-    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 18.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Eyebrow("Analysis"); DisplayTitle("Your ", "progress.", size = if (compact) 27f else 32f)
@@ -63,9 +63,9 @@ fun ProgressScreen() {
         BoxWithConstraints {
             val wide = maxWidth >= 720.dp
             val rings: @Composable (Modifier) -> Unit = { m -> Lens(m) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (compact) 10.dp else 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 28.dp else 38.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         RingUnit(sum.completionPercent, "done", "Completion", ring, compact, sum.completionPercent == 100)
                         RingUnit(sum.consistencyPercent, "kept", "Consistency", ring, compact, false)
                     }
@@ -86,17 +86,17 @@ fun ProgressScreen() {
                 }
             } }
             if (wide) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { rings(Modifier.weight(1.15f)); stats(Modifier.weight(1f)) }
-            else Column(verticalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 16.dp)) { rings(Modifier); stats(Modifier) }
+            else Column(verticalArrangement = Arrangement.spacedBy(9.dp)) { rings(Modifier); stats(Modifier) }
         }
         if (gp.graph) Lens {
             LensHead("Last ${gp.period} scheduled days", trailing = "recorded vs target",
                 padding = if (compact) androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 4.dp)
-                    else androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 14.dp))
+                    else androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 7.dp))
             if (bars.isEmpty()) Txt("No scheduled days yet.", AstraType.body(c.muted, 13.sp), Modifier.padding(20.dp))
-            else Row(Modifier.fillMaxWidth().height(chartHeight).padding(horizontal = if (compact) 12.dp else 20.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp), verticalAlignment = Alignment.Bottom) {
+            else Row(Modifier.fillMaxWidth().height(chartHeight).padding(horizontal = 12.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (bars.size > 14) 2.dp else 4.dp), verticalAlignment = Alignment.Bottom) {
                 bars.forEachIndexed { i, r ->
-                    val h = (r.elapsedSeconds / maxTarget * 100).coerceIn(3.0, 100.0).toFloat() / 100f
+                    val h = if (r.status == RecordStatus.DONE) 1f else if (r.targetSeconds > 0L) (r.elapsedSeconds.toDouble() / r.targetSeconds).coerceIn(0.0, 1.0).toFloat() else 0f
                     val fill: Brush? = when { r.status == RecordStatus.DONE -> Brush.verticalGradient(listOf(c.accentBright, c.accentDeep))
                         r.elapsedSeconds > 0 -> Brush.verticalGradient(listOf(c.accentSoft, c.accent)); else -> null }
                     val rise = remember { androidx.compose.animation.core.Animatable(if (motion.reduced) 1f else 0f) }
@@ -109,7 +109,7 @@ fun ProgressScreen() {
                     }
                 }
             }
-            Row(Modifier.padding(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 6.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 18.dp)) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 18.dp)) {
                 Legend(Brush.verticalGradient(listOf(c.accentBright, c.accentDeep)), "Done")
                 Legend(Brush.verticalGradient(listOf(c.accentSoft, c.accent)), "Partial")
                 Legend(Brush.linearGradient(listOf(c.surfaceSunk, c.surfaceSunk)), "None")

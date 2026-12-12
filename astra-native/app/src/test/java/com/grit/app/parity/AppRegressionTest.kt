@@ -104,13 +104,13 @@ class AppRegressionTest {
         waitText("Tester,")
         assertEquals("Tester", prefs.userName)
         waitFor { store.state.value.settings.hasOnboarded }
-        rule.onNodeWithText("STILL WATER").assertExists()
+        waitText("Begin your journey.")
 
         // ---- create a duration commitment (defaults 1 hr / 30 days) → detail screen
         click("New commitment")
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("Study")
         click("Start Commitment")
-        waitText("HISTORY")
+        waitText("Study")
         val study = store.state.value.commitments.single { it.name == "Study" }
         assertEquals(3600L, study.dailyTargetSeconds); assertEquals(30, study.durationDays)
         assertEquals(30, store.state.value.recordsFor(study.id).size)
@@ -131,17 +131,17 @@ class AppRegressionTest {
         // A route that left history opens fresh (the web form remounts): no leftover "Study".
         rule.onAllNodes(hasSetTextAction())[0].assert(hasText("Study").not())
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("Walk")
-        click("COMPLETION"); waitText("Start Commitment"); click("Start Commitment"); waitText("HISTORY")
+        click("COMPLETION"); waitText("Start Commitment"); click("Start Commitment"); waitText("Walk")
         val walk = store.state.value.commitments.singleOrNull { it.name == "Walk" }
         assertNotNull("Walk not created: ${store.state.value.commitments.map { it.name }}", walk)
         go("Today"); taskTab("Completion"); waitText("Walk"); taskButton("Complete")
         waitFor { store.state.value.dayRecords.any { r -> r.commitmentId == walk!!.id && r.status == RecordStatus.DONE } }
         waitText("Completed")
-        waitText("Tasks · 1/1 done")
+        waitFor { rule.onAllNodes(hasContentDescription("Completion journey: 1 of 1 complete")).fetchSemanticsNodes().isNotEmpty() }
         taskTab("Duration"); waitText("Study")
         assertTrue(rule.onAllNodesWithText("Walk", substring = false).fetchSemanticsNodes().isEmpty())
-        assertTrue(rule.onAllNodesWithText("Tasks · 1/1 done").fetchSemanticsNodes().isEmpty())
-        rule.onNodeWithText("Tasks · 0/1 done").assertExists()
+        assertTrue(rule.onAllNodes(hasContentDescription("Completion journey: 1 of 1 complete")).fetchSemanticsNodes().isEmpty())
+        rule.onNode(hasContentDescription("Duration journey: 0 of 1 complete")).assertExists()
         taskTab("Completion"); waitText("Walk")
         assertTrue(rule.onAllNodesWithText("Study", substring = false).fetchSemanticsNodes().isEmpty())
 
@@ -160,15 +160,14 @@ class AppRegressionTest {
         // ---- Settings: theme persisted, single visual configuration (no glass / intensity settings)
         clickDesc("Settings"); waitText("Settings")
         click("APPEARANCE")
-        clickDesc("Dark theme")
+        clickDesc("Switch to Deep theme")
         waitFor { store.state.value.settings.theme == "dark" }
-        waitText("Fluid animations")
+        assertTrue(rule.onAllNodesWithText("Fluid animations").fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText("Glass").fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText("Animation intensity").fetchSemanticsNodes().isEmpty())
         go("Today"); taskTab("Completion"); waitText("Walk"); go("Progress"); waitText("COMPLETION"); go("Shield"); waitText("Distraction blockers".uppercase())
         clickDesc("Settings"); waitText("APPEARANCE")
-        if (rule.onAllNodesWithText("Dark theme").fetchSemanticsNodes().isEmpty()) click("APPEARANCE")
-        clickDesc("Dark theme")
+        clickDesc("Switch to Daylight theme")
         waitFor { store.state.value.settings.theme == "light" }
 
         // ---- Shield: blocker switch writes the original marker channel; App Limits picker → editor → card

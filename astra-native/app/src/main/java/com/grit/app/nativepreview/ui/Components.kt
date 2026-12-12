@@ -361,11 +361,15 @@ fun FocusLens(percent: Double, size: Dp, modifier: Modifier = Modifier, variant:
     val p by animateFloatAsState(target, motion.spec(300, AstraMotion.liquidEase), label = "lens")
     val shape = if (variant == LensVariant.Round) CircleShape else DropShape
     Box(
-        modifier.size(size).shadow(6.dp, shape, ambientColor = c.shadow.copy(alpha = .11f), spotColor = c.shadow.copy(alpha = .11f)).clip(shape)
+        modifier.size(size).shadow(6.dp, shape, ambientColor = c.shadow.copy(alpha = .11f), spotColor = c.shadow.copy(alpha = .11f)).clip(shape).border(1.dp, c.accentDeep.copy(alpha = if (c.dark) .25f else .22f), shape)
             .drawBehind {
-                drawRect(Brush.radialGradient(listOf(c.surfaceStrong, c.pearlFocus), Offset(this.size.width * .35f, this.size.height * .28f),
+                drawRect(Brush.radialGradient(listOf(c.surfaceStrong, c.pearlFocus, c.accentTint), Offset(this.size.width * .35f, this.size.height * .28f),
                     max(this.size.width, this.size.height) * .75f))
                 if (ring) {
+                    if (p > 0f) {
+                        val waterTop = this.size.height * (1f - p)
+                        drawRect(Brush.verticalGradient(listOf(c.accentBright.copy(alpha = .22f), c.accent.copy(alpha = .38f))), Offset(0f, waterTop), Size(this.size.width, this.size.height - waterTop))
+                    }
                     val inset = 8.dp.toPx() + 2.5.dp.toPx(); val stroke = 5.dp.toPx()
                     val tl = Offset(inset, inset); val sz = Size(this.size.width - 2 * inset, this.size.height - 2 * inset)
                     drawArc(c.pearlRing, -90f, 360f, false, tl, sz, style = Stroke(stroke))

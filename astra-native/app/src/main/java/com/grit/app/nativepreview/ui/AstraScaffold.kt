@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.max
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
 /**
  * App surface: fixed page background, scrolling [content], fixed [chrome] above it and the
@@ -56,10 +58,15 @@ import kotlin.math.max
 fun AstraScaffold(content: @Composable BoxScope.() -> Unit, chrome: @Composable BoxScope.() -> Unit) {
     val c = astraColors()
     val host = remember { SheetHost() }
-    CompositionLocalProvider(LocalSheetHost provides host) {
+    val mode = GlassEnv.resolve(GlassMode.Full)
+    val page = rememberLayerBackdrop(); val contentLayer = rememberLayerBackdrop()
+    val env = remember(mode, page, contentLayer) { GlassEnv(mode, page, contentLayer) }
+    CompositionLocalProvider(LocalSheetHost provides host, LocalGlass provides env) {
         Box(Modifier.fillMaxSize().background(c.fieldA)) {
-            PageBackground(c, Modifier.fillMaxSize())
-            content()
+            Box(Modifier.fillMaxSize().then(if (env.on) Modifier.layerBackdrop(contentLayer) else Modifier)) {
+                PageBackground(c, Modifier.fillMaxSize().then(if (env.on) Modifier.layerBackdrop(page) else Modifier))
+                content()
+            }
             chrome()
             SheetOverlay(host)
         }

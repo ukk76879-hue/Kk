@@ -100,12 +100,7 @@ fun SettingsScreen() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Txt("Settings", AstraType.display(30.sp, c.ink), Modifier.padding(top = 8.dp, bottom = 4.dp))
         Accordion("Appearance") {
-            SwitchRow("Dark theme", st.theme == "dark", { on -> update { it.copy(theme = if (on) "dark" else "light") } }, divider = false)
-            SwitchRow("Fluid animations", ap.motion, { prefs.setAppearance(ap.copy(motion = it)) })
-            SwitchRow("Haptic feedback", ap.haptics, { prefs.setAppearance(ap.copy(haptics = it)) })
-            SwitchRow("Celebration effects", ap.celebration, { prefs.setAppearance(ap.copy(celebration = it)) })
-            SettingsRow("Progress layout") { SelectField(gp.layout, LayoutOptions,
-                { prefs.setProgress(gp.copy(layout = it)) }, "Progress layout") }
+            SwitchRow("Haptic feedback", ap.haptics, { prefs.setAppearance(ap.copy(haptics = it)) }, divider = false)
             SettingsRow("Graph period") { SelectField(gp.period, PeriodOptions,
                 { prefs.setProgress(gp.copy(period = it)) }, "Graph period") }
             SwitchRow("Show activity graph", gp.graph, { prefs.setProgress(gp.copy(graph = it)) })

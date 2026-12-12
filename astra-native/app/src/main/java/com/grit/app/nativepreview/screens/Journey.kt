@@ -1,6 +1,13 @@
 package com.grit.app.nativepreview.screens
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import com.grit.app.nativepreview.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,23 +47,10 @@ import kotlin.math.sin
 internal fun JourneyCard(title: String, total: Int, done: Int, day: String, completion: Boolean) {
     val c = astraColors()
     val accent = if (completion) c.positive else c.accentDeep
-    Lens(radius = 24.dp) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
-                    AstraIconView(if (completion) AstraIcons.Check else AstraIcons.Clock, accent, 24.dp)
-                }
-                Column(Modifier.weight(1f)) {
-                    Txt(title, AstraType.body(c.ink, 18.sp, FontWeight.Bold, 1.2f))
-                    Txt("Tasks · $done/$total done", AstraType.body(c.muted, 12.sp))
-                }
-                val pill = RoundedCornerShape(40.dp)
-                Box(Modifier.clip(pill).background(accent.copy(alpha = .09f)).border(1.dp, accent.copy(alpha = .45f), pill).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    Txt("$done / $total", AstraType.body(accent, 16.sp, FontWeight.Bold))
-                }
-            }
+    Lens(modifier = Modifier.semantics { contentDescription = "$title journey: $done of $total complete" }, radius = 24.dp) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
             if (total == 0) {
-                Txt("No tasks scheduled", AstraType.body(c.muted, 12.sp), Modifier.padding(vertical = 9.dp))
+                Txt("No tasks scheduled", AstraType.body(c.muted, 12.sp), Modifier.padding(vertical = 8.dp))
             } else key(day) {
                 JourneyPath(total, done.coerceIn(0, total), accent)
             }
@@ -68,6 +62,7 @@ internal fun JourneyCard(title: String, total: Int, done: Int, day: String, comp
 private fun JourneyPath(total: Int, done: Int, accent: Color) {
     val c = astraColors()
     val motion = LocalMotion.current
+    val walker = ImageBitmap.imageResource(R.drawable.astra_walker)
     val position by animateFloatAsState(done.toFloat(), motion.spec(650), label = "journeyPosition")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val trackWidth = maxOf(maxWidth, 54.dp * (total + 1))
@@ -80,7 +75,7 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
             else scroll.animateScrollTo(target.coerceAtMost(scroll.maxValue))
         }
         Column(Modifier.horizontalScroll(scroll).width(trackWidth)) {
-            Canvas(Modifier.fillMaxWidth().height(84.dp)) {
+            Canvas(Modifier.fillMaxWidth().height(86.dp)) {
                 val cell = size.width / (total + 1)
                 val y = size.height - 14.dp.toPx()
                 fun x(i: Float) = cell * (i + .5f)
@@ -117,64 +112,13 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
                         }
                     }
                 }
-                // Locked reference style: small round-headed line-art boy with a purple backpack.
-                // Both modes use this same figure, regardless of path accent.
-                val u = 1.dp.toPx()
-                val px = x(marker); val foot = y - 7*u
                 val walking = abs(marker - done.toFloat()) > .001f && !motion.reduced
-                val stride = if (walking) sin(marker * 4.0 * PI).toFloat() * 6f else 5f
-                val ink = c.ink
-                val paper = c.surfaceStrong
-                val bag = Color(0xFF9273C9)
-                fun p(dx: Float, dy: Float) = Offset(px + dx*u, foot + dy*u)
-                fun line(a: Offset, b: Offset, width: Float = 2f) =
-                    drawLine(ink, a, b, width*u, StrokeCap.Round)
-                fun pathStroke(points: List<Offset>, width: Float = 2f) {
-                    val path = Path().apply {
-                        moveTo(points.first().x, points.first().y)
-                        points.drop(1).forEach { lineTo(it.x,it.y) }
-                    }
-                    drawPath(path, ink, style = Stroke(width*u, cap = StrokeCap.Round,
-                        join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                }
-                // Thin, clean walking limbs and small shoes.
-                pathStroke(listOf(p(0f,-21f), p(-stride,-10f), p(-stride-5f,-1f)))
-                line(p(-stride-5f,-1f),p(-stride-1f,0f))
-                pathStroke(listOf(p(0f,-21f),p(stride+2f,-10f),p(stride+7f,-1f)))
-                line(p(stride+7f,-1f),p(stride+11f,-1f))
-                // Small violet backpack and outlined white torso.
-                val backpack = Path().apply {
-                    moveTo(p(-5f,-38f).x,p(-5f,-38f).y)
-                    quadraticBezierTo(p(-16f,-34f).x,p(-16f,-34f).y,p(-12f,-23f).x,p(-12f,-23f).y)
-                    quadraticBezierTo(p(-7f,-19f).x,p(-7f,-19f).y,p(-4f,-27f).x,p(-4f,-27f).y)
-                    close()
-                }
-                drawPath(backpack,bag)
-                drawPath(backpack,ink,style=Stroke(1.6f*u))
-                val body = Path().apply {
-                    moveTo(p(-4f,-39f).x,p(-4f,-39f).y)
-                    lineTo(p(4f,-38f).x,p(4f,-38f).y)
-                    lineTo(p(4f,-22f).x,p(4f,-22f).y)
-                    lineTo(p(-4f,-21f).x,p(-4f,-21f).y)
-                    close()
-                }
-                drawPath(body,paper)
-                drawPath(body,ink,style=Stroke(1.7f*u,join=androidx.compose.ui.graphics.StrokeJoin.Round))
-                pathStroke(listOf(p(3f,-36f),p(5f,-29f),p(10f,-25f)))
-                // Round head, short sweeping hair and tiny friendly face.
-                drawCircle(paper,7.8f*u,p(1f,-47f))
-                drawCircle(ink,7.8f*u,p(1f,-47f),style=Stroke(1.8f*u))
-                val hair = Path().apply {
-                    moveTo(p(-6f,-49f).x,p(-6f,-49f).y)
-                    quadraticBezierTo(p(-6f,-57f).x,p(-6f,-57f).y,p(2f,-54f).x,p(2f,-54f).y)
-                    quadraticBezierTo(p(7f,-52f).x,p(7f,-52f).y,p(10f,-55f).x,p(10f,-55f).y)
-                    quadraticBezierTo(p(11f,-49f).x,p(11f,-49f).y,p(3f,-49f).x,p(3f,-49f).y)
-                    lineTo(p(0f,-46f).x,p(0f,-46f).y)
-                }
-                drawPath(hair,ink,style=Stroke(1.6f*u,cap=StrokeCap.Round,join=androidx.compose.ui.graphics.StrokeJoin.Round))
-                drawCircle(ink,.9f*u,p(5f,-47f))
-                line(p(4f,-43f),p(6f,-43.5f),1f)
-
+                val bob = if (walking) abs(sin(marker * 5.0 * PI)).toFloat() * 2.dp.toPx() else 0f
+                val h = 65.dp.toPx().toInt()
+                val w = (h * walker.width.toFloat() / walker.height).toInt()
+                val px = x(marker)
+                val foot = y - 5.dp.toPx() - bob
+                drawImage(walker, dstOffset = IntOffset((px - w / 2f).toInt(), (foot - h).toInt()), dstSize = IntSize(w, h))
             }
             Row(Modifier.fillMaxWidth()) {
                 for (i in 0..total) {

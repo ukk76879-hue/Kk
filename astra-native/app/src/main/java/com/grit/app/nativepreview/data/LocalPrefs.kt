@@ -23,13 +23,13 @@ import org.json.JSONObject
 data class AppearancePrefs(
     val motion: Boolean = true,
     val haptics: Boolean = true,
-    val celebration: Boolean = false,
+    val celebration: Boolean = true,
 )
 
 /** `grit_progress_display_v1` (GritProgressPrefs). */
 @Immutable
 data class ProgressPrefs(
-    val layout: String = "compact",       // compact | standard | detailed
+    val layout: String = "detailed",       // compact | standard | detailed
     val period: Int = 7,                  // 7 | 14 | 30
     val graph: Boolean = true,
     val height: String = "auto",          // auto | small | medium | large
@@ -79,8 +79,8 @@ class LocalPrefs private constructor(context: Context) {
         set(v) { theme = v; write { it[K.themeCache] = v } }
 
     fun setAppearance(p: AppearancePrefs) {
-        _appearance.value = p
-        write { it[K.appearance] = JSONObject().put("motion", p.motion).put("haptics", p.haptics).put("celebration", p.celebration).toString() }
+        _appearance.value = p.copy(motion = true, celebration = true)
+        write { it[K.appearance] = JSONObject().put("motion", true).put("haptics", p.haptics).put("celebration", true).toString() }
     }
     fun setProgress(p: ProgressPrefs) {
         _progress.value = p
@@ -135,12 +135,12 @@ class LocalPrefs private constructor(context: Context) {
         val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = AppearancePrefs()
         fun b(k: String, def: Boolean) = if (o.opt(k) is Boolean) o.getBoolean(k) else def
         // Older "glass", "glassMode" and "intensity" keys are ignored (single visual configuration since 2.1).
-        return AppearancePrefs(b("motion", d.motion), b("haptics", d.haptics), b("celebration", d.celebration))
+        return AppearancePrefs(true, b("haptics", d.haptics), true)
     }
     private fun parseProgress(raw: String?): ProgressPrefs {
         val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = ProgressPrefs()
         val l = o.optString("layout"); val p = o.optInt("period", -1); val h = o.optString("height")
-        return ProgressPrefs(if (l in listOf("compact", "standard", "detailed")) l else d.layout, if (p in listOf(7, 14, 30)) p else d.period,
+        return ProgressPrefs("detailed", if (p in listOf(7, 14, 30)) p else d.period,
             if (o.opt("graph") is Boolean) o.getBoolean("graph") else true, if (h in listOf("auto", "small", "medium", "large")) h else "auto")
     }
 

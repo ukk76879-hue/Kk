@@ -91,10 +91,12 @@ private val Tabs = listOf(NavTab(Routes.Today, "Today", AstraIcons.Today), NavTa
 private fun tabIndex(route: String) = Tabs.indexOfFirst { it.route == route }
 
 @Stable
-class AstraNav(val current: String, private val push: (String) -> Unit, private val pop: () -> Unit, private val replaceTop: (String) -> Unit) {
+class AstraNav(val current: String, private val push: (String) -> Unit, private val pop: () -> Unit, private val replaceTop: (String) -> Unit,
+    val todaySelection: String? = null, private val selectToday: (String) -> Unit = {}) {
     fun go(route: String) { if (route != current) push(route) }
     fun back() = pop()
     fun replace(route: String) = replaceTop(route)
+    fun todayWithType(type: String) = selectToday(type)
 }
 val LocalNav = staticCompositionLocalOf<AstraNav> { error("no nav") }
 
@@ -115,9 +117,12 @@ fun AstraShell(dark: Boolean, onToggleTheme: () -> Unit, screen: @Composable (ro
     val holder = rememberSaveableStateHolder()
     // A route that leaves the history drops its saved state, so it opens fresh next time (a remounted web route).
     fun setStack(next: List<String>) { (stack.toSet() - next.toSet()).forEach(holder::removeState); stack = next }
-    val nav = remember(stack) {
+    var todaySelection by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectionId by rememberSaveable { mutableIntStateOf(0) }
+    val nav = remember(stack, todaySelection) {
         AstraNav(route, { r -> setStack((stack + r).takeLast(50)) }, { setStack(if (stack.size > 1) stack.dropLast(1) else listOf(Routes.Today)) },
-            { r -> setStack(stack.dropLast(1) + r) })
+            { r -> setStack(stack.dropLast(1) + r) }, todaySelection,
+            { type -> selectionId++; todaySelection = "$type:$selectionId"; setStack(listOf(Routes.Today)) })
     }
     BackHandler(enabled = route != Routes.Today) { nav.back() }
 
@@ -150,8 +155,7 @@ fun AstraShell(dark: Boolean, onToggleTheme: () -> Unit, screen: @Composable (ro
                 if (old != null && current.any { (id, status) ->
                         status == RecordStatus.DONE && old[id]?.let { it != RecordStatus.DONE } == true
                     }) {
-                    val appearance = prefs.appearance.value
-                    if (appearance.motion && appearance.celebration) feedback.celebrate()
+                    feedback.celebrate()
                 }
             }
         }
@@ -165,10 +169,11 @@ fun AstraShell(dark: Boolean, onToggleTheme: () -> Unit, screen: @Composable (ro
                 holder.SaveableStateProvider(r) {
                     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         // imePadding: the scroll area shrinks with the keyboard animation so focused fields scroll into view.
-                        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+                        val scroll = rememberScrollState()
+                        Column(Modifier.fillMaxSize().imePadding().then(if (r == Routes.Today || r == Routes.Timer) Modifier else Modifier.verticalScroll(scroll))
                             .padding(top = insets.top, bottom = insets.bottom).padding(horizontal = if (maxWidth > 600.dp) 28.dp else 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.widthIn(max = if (r == Routes.Progress || r == Routes.Today) 980.dp else 760.dp).fillMaxWidth()) { screen(r) }
+                            Box(Modifier.widthIn(max = if (r == Routes.Progress || r == Routes.Today) 980.dp else 760.dp).fillMaxWidth().then(if (r == Routes.Today || r == Routes.Timer) Modifier.fillMaxHeight() else Modifier)) { screen(r) }
                         }
                     }
                 }
@@ -198,9 +203,11 @@ private fun Header(c: AstraColors, route: String, modifier: Modifier, dark: Bool
                 fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 1.1.em, letterSpacing = (-0.045).em))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            val env = LocalGlass.current
+            val control = if (env.on) Modifier.glass(env, GlassRole.Control, com.kyant.shapes.Capsule(), c, fromContent = true) else Modifier
             IconCircleButton(if (dark) AstraIcons.Moon else AstraIcons.Sun, if (dark) "Switch to Daylight theme" else "Switch to Deep theme",
-                onToggleTheme, iconSize = 19.dp)
-            IconCircleButton(AstraIcons.Gear, "Settings", onSettings,
+                onToggleTheme, modifier = control, iconSize = 19.dp)
+            IconCircleButton(AstraIcons.Gear, "Settings", onSettings, modifier = control,
                 background = if (route == Routes.Settings) androidx.compose.ui.graphics.SolidColor(c.accentTint) else null)
         }
     }
@@ -217,8 +224,10 @@ private fun BottomNav(c: AstraColors, route: String, modifier: Modifier, onSelec
         val a by animateFloatAsState(if (index >= 0) 1f else 0f, motion.spec(150), label = "navAlpha")
         Box(Modifier.width(width).height(AstraDimens.navHeight).barSurface(c, AstraDimens.navRadius, 6.dp, .11f).padding(AstraDimens.navPadding)) {
             // Sliding selection indicator (accent pill); position and alpha are read at layout/draw time only.
-            Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
-                .background(c.accentTint, RoundedCornerShape(AstraDimens.navIndicatorRadius)))
+            val env = LocalGlass.current
+            val indicator = Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
+            if (env.on) Box(indicator.glass(env, GlassRole.Control, com.kyant.shapes.RoundedRectangle(AstraDimens.navIndicatorRadius), c, fromContent = true, tint = androidx.compose.ui.graphics.SolidColor(c.accentTint), tintAlpha = .75f))
+            else Box(indicator.background(c.accentTint, RoundedCornerShape(AstraDimens.navIndicatorRadius)))
             Row(Modifier.fillMaxSize()) {
                 Tabs.forEachIndexed { i, t ->
                     val active = i == index
@@ -279,7 +288,7 @@ private fun Celebration(trigger: Int) {
         val colors = listOf(Color(0xFFEF476F), Color(0xFFFFBA38), Color(0xFF22B88F),
             Color(0xFF40A4EF), Color(0xFF8B5CE4), Color(0xFFFF7C48), Color(0xFFEC78C6))
         List(96) { i ->
-            FallingParticle(rng.nextFloat(), rng.nextFloat() * .24f, .98f + rng.nextFloat() * .32f,
+            FallingParticle(rng.nextFloat(), rng.nextFloat() * .11f, 3.0f + rng.nextFloat() * 1.5f,
                 (rng.nextFloat() - .5f) * .25f, rng.nextFloat() * 360f,
                 (rng.nextFloat() - .5f) * 900f, 3f + rng.nextFloat() * 4f,
                 6f + rng.nextFloat() * 7f, colors[i % colors.size], i % 5 == 0)
@@ -289,7 +298,7 @@ private fun Celebration(trigger: Int) {
         t.snapTo(1f)
         if (trigger > 0 && !motion.reduced) {
             t.snapTo(0f)
-            t.animateTo(1f, tween(1750, easing = LinearEasing))
+            t.animateTo(1f, tween(2100, easing = LinearEasing))
         }
     }
     val running by remember { derivedStateOf { t.value < 1f } }
@@ -299,9 +308,9 @@ private fun Celebration(trigger: Int) {
         for (particle in particles) {
             val age = ((time - particle.delay) / (1f - particle.delay))
             if (age < 0f) continue
-            val y = (age * particle.speed - .10f) * size.height
+            val y = (1.06f - particle.speed * age + (particle.speed + .12f) * age * age) * size.height
             if (y > size.height + 16.dp.toPx()) continue
-            val x = (particle.x + age * particle.drift + sin(age * 10f + particle.angle) * .018f) * size.width
+            val x = (.5f + (particle.x - .5f) * (age * 1.65f).coerceAtMost(1f) + age * particle.drift + sin(age * 10f + particle.angle) * .018f) * size.width
             val center = Offset(x, y)
             val alpha = ((1f - time) / .13f).coerceIn(0f, 1f)
             val color = particle.color.copy(alpha = alpha)
@@ -327,13 +336,16 @@ fun AppLoading() {
 
 /** Fixed chrome surface (header, nav): the solid fluid surface. */
 @Composable
-private fun Modifier.barSurface(c: AstraColors, radius: Dp, elevation: Dp, shadowAlpha: Float): Modifier =
-    if (c.dark) this.astraSurface(c, RoundedCornerShape(radius), elevation, shadowAlpha)
+private fun Modifier.barSurface(c: AstraColors, radius: Dp, elevation: Dp, shadowAlpha: Float): Modifier {
+    val env = LocalGlass.current
+    return if (env.on) this.glass(env, GlassRole.Bar, com.kyant.shapes.RoundedRectangle(radius), c, fromContent = true)
+    else if (c.dark) this.astraSurface(c, RoundedCornerShape(radius), elevation, shadowAlpha)
     else {
         val shape = RoundedCornerShape(radius)
         this.astraSurface(c.copy(cardTop = Color(0xF9FFFFFF), cardBottom = Color(0xDDF5F1FF)), shape, elevation, shadowAlpha)
             .border(1.dp, Color.White.copy(alpha = .84f), shape)
     }
+}
 
 private fun Modifier.toastSurface(c: AstraColors): Modifier =
     this.graphicsLayer { shadowElevation = 12f; shape = RoundedCornerShape(18.dp); clip = true }.background(c.sheet)

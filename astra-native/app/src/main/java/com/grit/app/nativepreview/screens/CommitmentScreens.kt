@@ -190,7 +190,7 @@ fun NewCommitmentScreen() {
                                 runCatching {
                                     val secs = if (completion) 0L else ((hours.toLongOrNull() ?: 0) * 3600 + (minutes.toLongOrNull() ?: 0) * 60)
                                     store.createCommitment(NewCommitment(name.trim(), secs, dur, start, type))
-                                }.onSuccess { nav.replace(Routes.detail(it.id)); feedback.toast("Commitment created") }
+                                }.onSuccess { nav.todayWithType(type.name); feedback.toast("Commitment created") }
                                     .onFailure { submitError = it.message ?: "Could not create the commitment." }
                                 saving = false
                             }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,7 +63,9 @@ fun TimerScreen() {
     val item = todayItem(cm, r, t.dayDate, t, now, s.settings.dailyResetHour)
     val running = t.status == TimerStatus.running; val done = r.status == RecordStatus.DONE
     val state = if (done) "done" else if (running) "running" else "paused"
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val lensSize = min(min(306.dp, maxWidth * .82f), (maxHeight - (if (done) 260.dp else if (confirmStop) 250.dp else 205.dp)).coerceIn(96.dp, 306.dp))
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             AstraButton("Today", { nav.go(Routes.Today) }, icon = AstraIcons.ArrowLeft, size = BtnSize.Small)
             Label(formatLongDate(t.dayDate))
@@ -72,14 +75,13 @@ fun TimerScreen() {
             Pill(if (done) "Complete" else if (running) "Flowing" else "On hold", fg, bg, fg)
             Txt(cm.name, AstraType.serif(24.sp, c.ink), align = TextAlign.Center)
         }
-        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val size = min(306.dp, maxWidth * .82f)
-            FocusLens(item.percent, size, ring = true, state = if (done) LensState.Done else if (running) LensState.Running else LensState.Paused) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            FocusLens(if (done) 0.0 else (100.0 - item.percent).coerceIn(0.0, 100.0), lensSize, ring = true, state = if (done) LensState.Done else if (running) LensState.Running else LensState.Paused) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Txt(formatClock(item.liveElapsed), AstraType.serif(46.sp, c.ink, 600, 1.15f),
+                    Txt(if (done) "0:00" else formatClock(item.remaining), AstraType.serif(if (lensSize < 180.dp) 27.sp else 42.sp, c.ink, 600, 1.15f),
                         Modifier.semantics { liveRegion = LiveRegionMode.Polite }, maxLines = 1)
-                    Txt("of ${formatDuration(r.targetSeconds.toDouble())}", AstraType.body(c.muted, 13.sp))
-                    val badge = if (done) "✓ 100%" else "${item.percent.roundToInt()}% filled"
+                    Txt("Remaining", AstraType.body(c.muted, 13.sp))
+                    val badge = if (done) "✓ Complete" else "${(100.0 - item.percent).coerceIn(0.0, 100.0).roundToInt()}% remaining"
                     Txt(badge, AstraType.body(if (done) c.positive else c.accentDeep, 11.sp, FontWeight.Bold, 1.2f),
                         Modifier.padding(top = 4.dp).clip(RoundedCornerShape(50)).background(if (done) c.positive.copy(alpha = .14f) else c.accentTint)
                             .padding(horizontal = 10.dp, vertical = 4.dp))
@@ -112,7 +114,7 @@ fun TimerScreen() {
             if (confirmStop) InlineConfirm({ Label("Stop and save this current?") }, "Confirm stop", { scope.launch { store.stopTimer() }; confirmStop = false }, { confirmStop = false })
             else AstraButton("Stop", { confirmStop = true }, Modifier.fillMaxWidth(), BtnKind.Danger, BtnSize.Large, AstraIcons.Stop)
         }
-        Txt(Captions.getValue(state), AstraType.accent(17.sp, c.accentDeep), Modifier.fillMaxWidth(), align = TextAlign.Center)
+    }
     }
 }
 
