@@ -91,7 +91,7 @@ object AstraDimens {
     val navSideTotal = 28.dp
     val navRadius = 29.dp
     val navPadding = 5.dp
-    val navIndicatorRadius = 18.dp
+    val navIndicatorRadius = navRadius - navPadding
     val radiusMd = 15.dp
     val radiusLg = 22.dp
     val radiusXl = 30.dp

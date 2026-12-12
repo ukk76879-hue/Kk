@@ -224,8 +224,8 @@ private fun BottomNav(c: AstraColors, route: String, modifier: Modifier, onSelec
             // Sliding selection indicator (accent pill); position and alpha are read at layout/draw time only.
             val env = LocalGlass.current
             val indicator = Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
-            if (env.on) Box(indicator.glass(env, GlassRole.Control, com.kyant.shapes.RoundedRectangle(AstraDimens.navIndicatorRadius), c, fromContent = true, tint = androidx.compose.ui.graphics.SolidColor(c.accentTint), tintAlpha = .75f))
-            else Box(indicator.background(c.accentTint, RoundedCornerShape(AstraDimens.navIndicatorRadius)))
+            // One shared glass dock, with a flush, borderless selection tint inside it.
+            Box(indicator.background(c.accentTint.copy(alpha = if (env.on) .80f else 1f), RoundedCornerShape(AstraDimens.navIndicatorRadius)))
             Row(Modifier.fillMaxSize()) {
                 Tabs.forEachIndexed { i, t ->
                     val active = i == index
