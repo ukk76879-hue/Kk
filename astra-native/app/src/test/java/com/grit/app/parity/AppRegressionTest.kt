@@ -81,7 +81,7 @@ class AppRegressionTest {
         rule.waitForIdle()
     }
     private fun taskTab(label: String) {
-        val matcher = hasText(label, substring = true).and(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        val matcher = hasText(label).and(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
         rule.waitUntil(10_000) { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         rule.onNode(matcher).scrollIfNested().tap()
         rule.waitForIdle()
@@ -101,7 +101,7 @@ class AppRegressionTest {
         rule.onNodeWithContentDescription("Continue").assertIsNotEnabled()
         rule.onNode(hasSetTextAction()).performTextInput("tester")
         clickDesc("Continue")
-        waitText("Tester,\nfind your clear current.")
+        waitText("Tester,")
         assertEquals("Tester", prefs.userName)
         waitFor { store.state.value.settings.hasOnboarded }
         rule.onNodeWithText("STILL WATER").assertExists()
@@ -117,7 +117,7 @@ class AppRegressionTest {
         waitText("Commitment created")
 
         // ---- Today: start → in progress → pause → resume → stop
-        go("Today"); taskTab("Duration ·"); waitText("Study"); rule.onNodeWithText("NOT STARTED").assertExists()
+        go("Today"); taskTab("Duration"); waitText("Study"); rule.onNodeWithText("NOT STARTED").assertExists()
         taskButton("Start"); waitText("IN PROGRESS"); assertNotNull(store.state.value.timer)
         click("Pause"); waitText("Resume"); assertEquals("paused", store.state.value.timer!!.status.name)
         click("Resume"); waitText("Pause")
@@ -134,13 +134,15 @@ class AppRegressionTest {
         click("COMPLETION"); waitText("Start Commitment"); click("Start Commitment"); waitText("HISTORY")
         val walk = store.state.value.commitments.singleOrNull { it.name == "Walk" }
         assertNotNull("Walk not created: ${store.state.value.commitments.map { it.name }}", walk)
-        go("Today"); taskTab("Completion ·"); waitText("Walk"); taskButton("Complete")
+        go("Today"); taskTab("Completion"); waitText("Walk"); taskButton("Complete")
         waitFor { store.state.value.dayRecords.any { r -> r.commitmentId == walk!!.id && r.status == RecordStatus.DONE } }
         waitText("Completed")
         waitText("Tasks · 1/1 done")
-        taskTab("Duration ·"); waitText("Study")
+        taskTab("Duration"); waitText("Study")
         assertTrue(rule.onAllNodesWithText("Walk", substring = false).fetchSemanticsNodes().isEmpty())
-        taskTab("Completion ·"); waitText("Walk")
+        assertTrue(rule.onAllNodesWithText("Tasks · 1/1 done").fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithText("Tasks · 0/1 done").assertExists()
+        taskTab("Completion"); waitText("Walk")
         assertTrue(rule.onAllNodesWithText("Study", substring = false).fetchSemanticsNodes().isEmpty())
 
         // ---- Progress: summary + filter sheet
@@ -163,7 +165,7 @@ class AppRegressionTest {
         waitText("Fluid animations")
         assertTrue(rule.onAllNodesWithText("Glass").fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText("Animation intensity").fetchSemanticsNodes().isEmpty())
-        go("Today"); taskTab("Completion ·"); waitText("Walk"); go("Progress"); waitText("COMPLETION"); go("Shield"); waitText("Distraction blockers".uppercase())
+        go("Today"); taskTab("Completion"); waitText("Walk"); go("Progress"); waitText("COMPLETION"); go("Shield"); waitText("Distraction blockers".uppercase())
         clickDesc("Settings"); waitText("APPEARANCE")
         if (rule.onAllNodesWithText("Dark theme").fetchSemanticsNodes().isEmpty()) click("APPEARANCE")
         clickDesc("Dark theme")

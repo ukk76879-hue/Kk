@@ -81,8 +81,7 @@ fun TodayScreen() {
     val completionItems = items.filter { it.trackingType == TrackingType.COMPLETION }
     val durationItems = items.filter { it.trackingType == TrackingType.DURATION }
     var chosenType by rememberSaveable { mutableStateOf<String?>(null) }
-    val selectedType = chosenType?.let { TrackingType.valueOf(it) }
-        ?: if (completionItems.isNotEmpty()) TrackingType.COMPLETION else TrackingType.DURATION
+    val selectedType = chosenType?.let { TrackingType.valueOf(it) } ?: TrackingType.DURATION
     val visibleItems = if (selectedType == TrackingType.COMPLETION) completionItems else durationItems
     val visibleComplete = visibleItems.filter { it.complete }
     val visibleInProgress = visibleItems.filter { it.isTimedHere && !it.complete }
@@ -115,9 +114,13 @@ fun TodayScreen() {
             // Header: date eyebrow, greeting, completion meter.
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Eyebrow(formatLongDate(day))
-                DisplayTitle("$name,\n", "find your clear current.", size = if (narrow) 27f else 32f, accentScale = .86f)
-                JourneyCard("Completion", completionItems.size, completionItems.count { it.complete }, day, true)
-                JourneyCard("Duration", durationItems.size, durationItems.count { it.complete }, day, false)
+                DisplayTitle("$name,", "", size = if (narrow) 27f else 32f)
+                val isCompletion = selectedType == TrackingType.COMPLETION
+                androidx.compose.runtime.key(selectedType) {
+                    JourneyCard(if (isCompletion) "Completion" else "Duration", visibleItems.size,
+                        visibleComplete.size, day, isCompletion)
+                }
+                JourneyTaskSelector(selectedType) { chosenType = it.name }
 
             }
             val err = localError ?: s.error
@@ -127,9 +130,8 @@ fun TodayScreen() {
                     IconCircleButton(AstraIcons.Close, "Dismiss error", { localError = null; store.dismissError() }, iconSize = 12.dp, tint = c.muted)
                 }
             }
-            if (total == 0) EmptyToday() else Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (total == 0 && yesterday.isEmpty()) EmptyToday() else Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    JourneyTaskSelector(selectedType, completionItems.size, durationItems.size) { chosenType = it.name }
                     val timer = s.timer
                     if (visibleItems.isEmpty() && visibleYesterday.isEmpty()) Lens {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
