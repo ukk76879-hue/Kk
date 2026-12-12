@@ -222,10 +222,12 @@ private fun BottomNav(c: AstraColors, route: String, modifier: Modifier, onSelec
         val a by animateFloatAsState(if (index >= 0) 1f else 0f, motion.spec(150), label = "navAlpha")
         Box(Modifier.width(width).height(AstraDimens.navHeight).barSurface(c, AstraDimens.navRadius, 6.dp, .11f).padding(AstraDimens.navPadding)) {
             // Sliding selection indicator (accent pill); position and alpha are read at layout/draw time only.
-            val env = LocalGlass.current
             val indicator = Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().graphicsLayer { alpha = a }
-            // One shared glass dock, with a flush, borderless selection tint inside it.
-            Box(indicator.background(c.accentTint.copy(alpha = if (env.on) .80f else 1f), RoundedCornerShape(AstraDimens.navIndicatorRadius)))
+            // A clearly defined selection on the shared dock, without a second glass outline.
+            val selectionShape = RoundedCornerShape(AstraDimens.navIndicatorRadius)
+            val selectionColor = if (c.dark) c.accentTint else Color(0xFFB2E2D5)
+            Box(indicator.background(selectionColor, selectionShape)
+                .border(1.dp, c.accentDeep.copy(alpha = if (c.dark) .28f else .20f), selectionShape))
             Row(Modifier.fillMaxSize()) {
                 Tabs.forEachIndexed { i, t ->
                     val active = i == index
