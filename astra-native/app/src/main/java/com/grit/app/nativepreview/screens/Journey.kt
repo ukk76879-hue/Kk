@@ -117,49 +117,64 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
                         }
                     }
                 }
-                // One shared illustrated backpack walker for both tracking modes.
+                // Locked reference style: small round-headed line-art boy with a purple backpack.
+                // Both modes use this same figure, regardless of path accent.
                 val u = 1.dp.toPx()
                 val px = x(marker); val foot = y - 7*u
                 val walking = abs(marker - done.toFloat()) > .001f && !motion.reduced
-                val stride = if (walking) sin(marker * 4.0 * PI).toFloat() * 7*u else 4*u
-                val ink = Color(0xFF292538)
-                val hair = Color(0xFF40302F)
-                val skin = Color(0xFFF1C2A1)
-                val pants = Color(0xFF35405B)
-                val bag = Color(0xFF8763C3)
+                val stride = if (walking) sin(marker * 4.0 * PI).toFloat() * 6f else 5f
+                val ink = c.ink
+                val paper = c.surfaceStrong
+                val bag = Color(0xFF9273C9)
                 fun p(dx: Float, dy: Float) = Offset(px + dx*u, foot + dy*u)
-                fun line(a: Offset, b: Offset, color: Color = ink, width: Float = 1.3f) =
-                    drawLine(color, a, b, width*u, StrokeCap.Round)
-                fun poly(color: Color, points: List<Offset>) {
+                fun line(a: Offset, b: Offset, width: Float = 2f) =
+                    drawLine(ink, a, b, width*u, StrokeCap.Round)
+                fun pathStroke(points: List<Offset>, width: Float = 2f) {
                     val path = Path().apply {
-                        moveTo(points[0].x, points[0].y)
-                        points.drop(1).forEach { lineTo(it.x, it.y) }; close()
+                        moveTo(points.first().x, points.first().y)
+                        points.drop(1).forEach { lineTo(it.x,it.y) }
                     }
-                    drawPath(path, color); drawPath(path, ink, style = Stroke(0.85f*u))
+                    drawPath(path, ink, style = Stroke(width*u, cap = StrokeCap.Round,
+                        join = androidx.compose.ui.graphics.StrokeJoin.Round))
                 }
-                // Rear leg and shoe.
-                line(p(-1f,-20f),p(-stride/u,-9f),pants,5f)
-                line(p(-stride/u,-9f),p(-stride/u-4f,-1f),pants,4.5f)
-                line(p(-stride/u-5f,-1f),p(-stride/u+1f,-1f),ink,3.5f)
-                line(p(-stride/u-5f,0f),p(-stride/u+1f,0f),Color.White,1.4f)
-                // Front leg and shoe.
-                line(p(3f,-20f),p(stride/u+3f,-10f),pants,5.5f)
-                line(p(stride/u+3f,-10f),p(stride/u+7f,-1f),pants,4.5f)
-                line(p(stride/u+5f,-1f),p(stride/u+12f,-1f),ink,3.5f)
-                line(p(stride/u+5f,0f),p(stride/u+12f,0f),Color.White,1.4f)
-                // Backpack, light hoodie, face, hair and arm.
-                drawOval(bag,p(-12f,-39f),Size(12*u,22*u))
-                drawOval(ink,p(-12f,-39f),Size(12*u,22*u),style=Stroke(1.1f*u))
-                line(p(-9f,-28f),p(-4f,-28f),Color(0xFFBBA6EA),1f)
-                poly(Color(0xFFF7F4F4), listOf(p(-3f,-41f),p(5f,-40f),p(9f,-22f),p(-4f,-20f),p(-6f,-34f)))
-                line(p(-2f,-38f),p(3f,-29f),bag,1.5f)
-                drawCircle(skin,7.5f*u,p(3f,-47f))
-                drawCircle(ink,7.5f*u,p(3f,-47f),style=Stroke(.9f*u))
-                poly(hair, listOf(p(-5f,-44f),p(-7f,-51f),p(-3f,-56f),p(0f,-55f),p(3f,-58f),p(5f,-55f),p(10f,-54f),p(12f,-49f),p(7f,-51f),p(5f,-47f),p(1f,-49f),p(-1f,-43f)))
-                drawCircle(ink,1f*u,p(8f,-46f))
-                line(p(5f,-35f),p(8f,-28f),ink,4.7f)
-                line(p(5f,-35f),p(8f,-28f),Color(0xFFF7F4F4),3f)
-                line(p(8f,-28f),p(11f,-25f),skin,3.5f)
+                // Thin, clean walking limbs and small shoes.
+                pathStroke(listOf(p(0f,-21f), p(-stride,-10f), p(-stride-5f,-1f)))
+                line(p(-stride-5f,-1f),p(-stride-1f,0f))
+                pathStroke(listOf(p(0f,-21f),p(stride+2f,-10f),p(stride+7f,-1f)))
+                line(p(stride+7f,-1f),p(stride+11f,-1f))
+                // Small violet backpack and outlined white torso.
+                val backpack = Path().apply {
+                    moveTo(p(-5f,-38f).x,p(-5f,-38f).y)
+                    quadraticBezierTo(p(-16f,-34f).x,p(-16f,-34f).y,p(-12f,-23f).x,p(-12f,-23f).y)
+                    quadraticBezierTo(p(-7f,-19f).x,p(-7f,-19f).y,p(-4f,-27f).x,p(-4f,-27f).y)
+                    close()
+                }
+                drawPath(backpack,bag)
+                drawPath(backpack,ink,style=Stroke(1.6f*u))
+                val body = Path().apply {
+                    moveTo(p(-4f,-39f).x,p(-4f,-39f).y)
+                    lineTo(p(4f,-38f).x,p(4f,-38f).y)
+                    lineTo(p(4f,-22f).x,p(4f,-22f).y)
+                    lineTo(p(-4f,-21f).x,p(-4f,-21f).y)
+                    close()
+                }
+                drawPath(body,paper)
+                drawPath(body,ink,style=Stroke(1.7f*u,join=androidx.compose.ui.graphics.StrokeJoin.Round))
+                pathStroke(listOf(p(3f,-36f),p(5f,-29f),p(10f,-25f)))
+                // Round head, short sweeping hair and tiny friendly face.
+                drawCircle(paper,7.8f*u,p(1f,-47f))
+                drawCircle(ink,7.8f*u,p(1f,-47f),style=Stroke(1.8f*u))
+                val hair = Path().apply {
+                    moveTo(p(-6f,-49f).x,p(-6f,-49f).y)
+                    quadraticBezierTo(p(-6f,-57f).x,p(-6f,-57f).y,p(2f,-54f).x,p(2f,-54f).y)
+                    quadraticBezierTo(p(7f,-52f).x,p(7f,-52f).y,p(10f,-55f).x,p(10f,-55f).y)
+                    quadraticBezierTo(p(11f,-49f).x,p(11f,-49f).y,p(3f,-49f).x,p(3f,-49f).y)
+                    lineTo(p(0f,-46f).x,p(0f,-46f).y)
+                }
+                drawPath(hair,ink,style=Stroke(1.6f*u,cap=StrokeCap.Round,join=androidx.compose.ui.graphics.StrokeJoin.Round))
+                drawCircle(ink,.9f*u,p(5f,-47f))
+                line(p(4f,-43f),p(6f,-43.5f),1f)
+
             }
             Row(Modifier.fillMaxWidth()) {
                 for (i in 0..total) {

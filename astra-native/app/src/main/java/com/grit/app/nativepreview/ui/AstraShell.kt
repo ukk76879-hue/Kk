@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -68,6 +69,12 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.rotate
+import com.grit.app.nativepreview.data.RecordStatus
+import kotlinx.coroutines.flow.collect
+import kotlin.random.Random
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -128,6 +135,27 @@ fun AstraShell(dark: Boolean, onToggleTheme: () -> Unit, screen: @Composable (ro
     var toast by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var burst by remember { mutableIntStateOf(0) }
     val feedback = remember { AstraFeedback({ m -> toast = m to ((toast?.second ?: 0) + 1) }, { burst++ }) }
+
+    // Observe actual persisted completion transitions, including timers completed outside Today.
+    // Do not replay confetti on startup, tab changes, or when historical records are loaded.
+    val store = LocalStore.current
+    val prefs = LocalPrefsStore.current
+    LaunchedEffect(store, prefs) {
+        var previous: Map<String, RecordStatus>? = null
+        store.state.collect { state ->
+            if (!state.loading) {
+                val current = state.dayRecords.associate { it.id to it.status }
+                val old = previous
+                previous = current
+                if (old != null && current.any { (id, status) ->
+                        status == RecordStatus.DONE && old[id]?.let { it != RecordStatus.DONE } == true
+                    }) {
+                    val appearance = prefs.appearance.value
+                    if (appearance.motion && appearance.celebration) feedback.celebrate()
+                }
+            }
+        }
+    }
 
     CompositionLocalProvider(LocalNav provides nav, LocalShellInsets provides insets, LocalFeedback provides feedback) {
         AstraScaffold(content = {
@@ -237,22 +265,52 @@ private fun Toast(toast: Pair<String, Int>?, modifier: Modifier, onDone: () -> U
     }
 }
 
-/** `GritPremium.celebrate`: 12 particles, 650 ms; only with Fluid animations + Celebration effects and no reduced motion. */
+// Locked visual identity: full-screen multicolour falling confetti, not a radial burst.
+private data class FallingParticle(val x: Float, val delay: Float, val speed: Float,
+    val drift: Float, val angle: Float, val spin: Float, val width: Float,
+    val length: Float, val color: Color, val round: Boolean)
+
 @Composable
 private fun Celebration(trigger: Int) {
-    val c = astraColors(); val motion = LocalMotion.current
+    val motion = LocalMotion.current
     val t = remember { Animatable(1f) }
-    LaunchedEffect(trigger) { if (trigger > 0 && !motion.reduced) { t.snapTo(0f); t.animateTo(1f, tween(650)) } }
-    // Composition only flips when the burst starts/ends; each frame is a draw-only invalidation.
+    val particles = remember {
+        val rng = Random(273)
+        val colors = listOf(Color(0xFFEF476F), Color(0xFFFFBA38), Color(0xFF22B88F),
+            Color(0xFF40A4EF), Color(0xFF8B5CE4), Color(0xFFFF7C48), Color(0xFFEC78C6))
+        List(96) { i ->
+            FallingParticle(rng.nextFloat(), rng.nextFloat() * .24f, .98f + rng.nextFloat() * .32f,
+                (rng.nextFloat() - .5f) * .25f, rng.nextFloat() * 360f,
+                (rng.nextFloat() - .5f) * 900f, 3f + rng.nextFloat() * 4f,
+                6f + rng.nextFloat() * 7f, colors[i % colors.size], i % 5 == 0)
+        }
+    }
+    LaunchedEffect(trigger, motion.reduced) {
+        t.snapTo(1f)
+        if (trigger > 0 && !motion.reduced) {
+            t.snapTo(0f)
+            t.animateTo(1f, tween(1750, easing = LinearEasing))
+        }
+    }
     val running by remember { derivedStateOf { t.value < 1f } }
-    if (!running) return
-    val d = LocalDensity.current
+    if (!running || motion.reduced) return
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-        val o = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * .4f); val p = 1 - (1 - t.value) * (1 - t.value)
-        for (i in 0 until 12) {
-            val a = i * Math.PI / 6
-            drawCircle(c.accent.copy(alpha = 1f - t.value), with(d) { 3.dp.toPx() },
-                o + androidx.compose.ui.geometry.Offset((cos(a) * with(d) { 115.dp.toPx() } * p).toFloat(), (sin(a) * with(d) { 95.dp.toPx() } * p).toFloat()))
+        val time = t.value
+        for (particle in particles) {
+            val age = ((time - particle.delay) / (1f - particle.delay))
+            if (age < 0f) continue
+            val y = (age * particle.speed - .10f) * size.height
+            if (y > size.height + 16.dp.toPx()) continue
+            val x = (particle.x + age * particle.drift + sin(age * 10f + particle.angle) * .018f) * size.width
+            val center = Offset(x, y)
+            val alpha = ((1f - time) / .13f).coerceIn(0f, 1f)
+            val color = particle.color.copy(alpha = alpha)
+            val w = particle.width.dp.toPx()
+            val h = particle.length.dp.toPx()
+            rotate(particle.angle + age * particle.spin, center) {
+                if (particle.round) drawCircle(color, w / 2f, center)
+                else drawRect(color, Offset(x - w/2f, y - h/2f), Size(w, h))
+            }
         }
     }
 }

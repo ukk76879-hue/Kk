@@ -70,7 +70,7 @@ private class TodayControls(val start: (String, String) -> Unit, val toggle: (St
 fun TodayScreen() {
     val store = LocalStore.current; val prefs = LocalPrefsStore.current
     val s by store.state.collectAsStateWithLifecycle(); val now by store.now.collectAsStateWithLifecycle()
-    val c = astraColors(); val nav = LocalNav.current; val feedback = LocalFeedback.current; val appearance by prefs.appearance.collectAsStateWithLifecycle()
+    val c = astraColors(); val nav = LocalNav.current; val feedback = LocalFeedback.current
     val scope = rememberCoroutineScope()
     var localError by remember { mutableStateOf<String?>(null) }
     val day = todayKey(s.settings.dailyResetHour, now)
@@ -88,13 +88,12 @@ fun TodayScreen() {
     val visibleAttention = visibleItems.filter { !it.isTimedHere && !it.complete }
     val visibleYesterday = yesterday.filter { it.trackingType == selectedType }
 
-    // "All daily commitments complete" toast + celebration, on the transition to 100 % (same guards as the web effect).
+    // All-done toast. The shell owns the single shared completion confetti.
     val prev = remember { arrayOfNulls<IntArray>(1) }; val prevDay = remember { arrayOf("") }
     LaunchedEffect(pct, total, done, day) {
         val p = prev[0]
         if (p != null && prevDay[0] == day && p[0] < 100 && pct == 100 && total > 0 && p[1] == total && done > p[2]) {
             feedback.toast("All daily commitments complete")
-            if (appearance.motion && appearance.celebration) feedback.celebrate()
         }
         prev[0] = intArrayOf(pct, total, done); prevDay[0] = day
     }
