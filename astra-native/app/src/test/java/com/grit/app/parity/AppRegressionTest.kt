@@ -106,10 +106,13 @@ class AppRegressionTest {
         waitFor { store.state.value.settings.hasOnboarded }
         waitText("Begin your journey.")
 
-        // ---- create a duration commitment (defaults 1 hr / 30 days) → detail screen
+        // ---- create a duration commitment (defaults 1 hr / 30 days) → Today
         click("New commitment")
-        rule.onAllNodes(hasSetTextAction())[0].performTextInput("Study")
-        click("Start Commitment")
+        rule.onNode(hasSetTextAction().and(hasContentDescription("Commitment Name"))).performTextInput("Study")
+        clickDesc("Start Commitment")
+        // The form itself contains the typed name; wait for the asynchronous Room write and actual Today route.
+        waitFor { store.state.value.commitments.any { it.name == "Study" } }
+        waitFor { rule.onAllNodes(hasContentDescription("Duration journey: 0 of 1 complete")).fetchSemanticsNodes().isNotEmpty() }
         waitText("Study")
         val study = store.state.value.commitments.single { it.name == "Study" }
         assertEquals(3600L, study.dailyTargetSeconds); assertEquals(30, study.durationDays)
@@ -129,9 +132,12 @@ class AppRegressionTest {
         // ---- completion-type commitment: Complete toggles DONE
         go("Commitments"); click("New commitment")
         // A route that left history opens fresh (the web form remounts): no leftover "Study".
-        rule.onAllNodes(hasSetTextAction())[0].assert(hasText("Study").not())
-        rule.onAllNodes(hasSetTextAction())[0].performTextInput("Walk")
-        click("COMPLETION"); waitText("Start Commitment"); click("Start Commitment"); waitText("Walk")
+        rule.onNode(hasSetTextAction().and(hasContentDescription("Commitment Name"))).assert(hasText("Study").not())
+        rule.onNode(hasSetTextAction().and(hasContentDescription("Commitment Name"))).performTextInput("Walk")
+        click("COMPLETION"); waitText("Start Commitment"); clickDesc("Start Commitment")
+        waitFor { store.state.value.commitments.any { it.name == "Walk" } }
+        waitFor { rule.onAllNodes(hasContentDescription("Completion journey: 0 of 1 complete")).fetchSemanticsNodes().isNotEmpty() }
+        waitText("Walk")
         val walk = store.state.value.commitments.singleOrNull { it.name == "Walk" }
         assertNotNull("Walk not created: ${store.state.value.commitments.map { it.name }}", walk)
         go("Today"); taskTab("Completion"); waitText("Walk"); taskButton("Complete")
