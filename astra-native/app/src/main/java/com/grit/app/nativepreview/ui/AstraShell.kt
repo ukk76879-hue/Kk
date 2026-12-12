@@ -203,12 +203,10 @@ private fun Header(c: AstraColors, route: String, modifier: Modifier, dark: Bool
                 fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 1.1.em, letterSpacing = (-0.045).em))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            val env = LocalGlass.current
-            val control = if (env.on) Modifier.glass(env, GlassRole.Control, com.kyant.shapes.Capsule(), c, fromContent = true) else Modifier
+            // Bare glyphs on the shared glass dock; preserve full touch targets.
             IconCircleButton(if (dark) AstraIcons.Moon else AstraIcons.Sun, if (dark) "Switch to Daylight theme" else "Switch to Deep theme",
-                onToggleTheme, modifier = control, iconSize = 19.dp)
-            IconCircleButton(AstraIcons.Gear, "Settings", onSettings, modifier = control,
-                background = if (route == Routes.Settings) androidx.compose.ui.graphics.SolidColor(c.accentTint) else null)
+                onToggleTheme, iconSize = 19.dp)
+            IconCircleButton(AstraIcons.Gear, "Settings", onSettings)
         }
     }
 }

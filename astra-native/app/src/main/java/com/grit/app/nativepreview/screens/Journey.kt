@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import kotlin.math.cos
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -63,7 +65,7 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
     val c = astraColors()
     val motion = LocalMotion.current
     val walker = ImageBitmap.imageResource(R.drawable.astra_walker)
-    val position by animateFloatAsState(done.toFloat(), motion.spec(650), label = "journeyPosition")
+    val position by animateFloatAsState(done.toFloat(), motion.spec(1250), label = "journeyPosition")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val trackWidth = maxOf(maxWidth, 54.dp * (total + 1))
         val scroll = rememberScrollState()
@@ -113,12 +115,31 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
                     }
                 }
                 val walking = abs(marker - done.toFloat()) > .001f && !motion.reduced
-                val bob = if (walking) abs(sin(marker * 5.0 * PI)).toFloat() * 2.dp.toPx() else 0f
+                // Animate a four-step gait per checkpoint. Only the lower body alternates;
+                // the original hair, face, hoodie and backpack remain unchanged.
+                val phase = marker * 4.0 * PI
+                val bob = if (walking) abs(sin(phase)).toFloat() * 2.dp.toPx() else 0f
                 val h = 65.dp.toPx().toInt()
                 val w = (h * walker.width.toFloat() / walker.height).toInt()
                 val px = x(marker)
                 val foot = y - 5.dp.toPx() - bob
-                drawImage(walker, dstOffset = IntOffset((px - w / 2f).toInt(), (foot - h).toInt()), dstSize = IntSize(w, h))
+                val left = (px - w / 2f).toInt()
+                val top = (foot - h).toInt()
+                if (!walking) {
+                    drawImage(walker, dstOffset = IntOffset(left, top), dstSize = IntSize(w, h))
+                } else {
+                    val hip = (walker.height * .65f).toInt()
+                    val upper = (h * hip.toFloat() / walker.height).toInt()
+                    val swing = cos(phase).toFloat()
+                    val stride = if (swing >= 0f) .27f + .73f * swing else -.27f + .73f * swing
+                    scale(scaleX = stride, scaleY = 1f, pivot = Offset(px, (top + upper).toFloat())) {
+                        drawImage(walker, srcOffset = IntOffset(0, hip),
+                            srcSize = IntSize(walker.width, walker.height - hip),
+                            dstOffset = IntOffset(left, top + upper), dstSize = IntSize(w, h - upper))
+                    }
+                    drawImage(walker, srcOffset = IntOffset.Zero, srcSize = IntSize(walker.width, hip),
+                        dstOffset = IntOffset(left, top), dstSize = IntSize(w, upper))
+                }
             }
             Row(Modifier.fillMaxWidth()) {
                 for (i in 0..total) {
