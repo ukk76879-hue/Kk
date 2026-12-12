@@ -67,7 +67,7 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
     val c = astraColors()
     val motion = LocalMotion.current
     val walker = ImageBitmap.imageResource(R.drawable.astra_walker)
-    val position by animateFloatAsState(done.toFloat(), motion.spec(1250), label = "journeyPosition")
+    val position by animateFloatAsState(done.toFloat(), motion.spec(2200), label = "journeyPosition")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val trackWidth = maxOf(maxWidth, 54.dp * (total + 1))
         val scroll = rememberScrollState()
