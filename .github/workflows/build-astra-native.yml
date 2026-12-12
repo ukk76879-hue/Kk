@@ -43,10 +43,19 @@ jobs:
           else
             echo "::warning::No signing secrets: release APKs use the debug key and cannot update an installed release."
           fi
-      - name: Build, lint and test (preview + production)
+      - name: Compile APKs for device testing
         run: >
           ./gradlew :app:assemblePreviewDebug :app:assemblePreviewRelease :app:assembleProductionRelease
-          :app:lintPreviewDebug :app:lintProductionRelease
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 --console=plain
+      - name: Upload manual test APK (not validated)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Astra-2.3.3-MANUAL-TEST
+          path: astra-native/app/build/outputs/apk/production/release/app-production-release.apk
+          if-no-files-found: error
+      - name: Lint and automated regression tests
+        run: >
+          ./gradlew :app:lintPreviewDebug :app:lintProductionRelease
           :app:testPreviewDebugUnitTest :app:testProductionDebugUnitTest
           -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64 --console=plain
       - name: Migration bridge test (original storage → webview-migration.js)
