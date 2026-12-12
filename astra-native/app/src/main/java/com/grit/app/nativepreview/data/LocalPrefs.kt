@@ -24,6 +24,7 @@ data class AppearancePrefs(
     val motion: Boolean = true,
     val haptics: Boolean = true,
     val celebration: Boolean = true,
+    val glassEnabled: Boolean = true,
 )
 
 /** `grit_progress_display_v1` (GritProgressPrefs). */
@@ -80,7 +81,7 @@ class LocalPrefs private constructor(context: Context) {
 
     fun setAppearance(p: AppearancePrefs) {
         _appearance.value = p.copy(motion = true, celebration = true)
-        write { it[K.appearance] = JSONObject().put("motion", true).put("haptics", p.haptics).put("celebration", true).toString() }
+        write { it[K.appearance] = JSONObject().put("motion", true).put("haptics", p.haptics).put("celebration", true).put("glassEnabled", p.glassEnabled).toString() }
     }
     fun setProgress(p: ProgressPrefs) {
         _progress.value = p
@@ -135,7 +136,7 @@ class LocalPrefs private constructor(context: Context) {
         val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = AppearancePrefs()
         fun b(k: String, def: Boolean) = if (o.opt(k) is Boolean) o.getBoolean(k) else def
         // Older "glass", "glassMode" and "intensity" keys are ignored (single visual configuration since 2.1).
-        return AppearancePrefs(true, b("haptics", d.haptics), true)
+        return AppearancePrefs(true, b("haptics", d.haptics), true, b("glassEnabled", true))
     }
     private fun parseProgress(raw: String?): ProgressPrefs {
         val o = runCatching { JSONObject(raw ?: "{}") }.getOrDefault(JSONObject()); val d = ProgressPrefs()

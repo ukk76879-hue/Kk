@@ -100,7 +100,8 @@ fun SettingsScreen() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Txt("Settings", AstraType.display(30.sp, c.ink), Modifier.padding(top = 8.dp, bottom = 4.dp))
         Accordion("Appearance") {
-            SwitchRow("Haptic feedback", ap.haptics, { prefs.setAppearance(ap.copy(haptics = it)) }, divider = false)
+            SwitchRow("Glass Effect", ap.glassEnabled, { prefs.setAppearance(ap.copy(glassEnabled = it)) }, divider = false)
+            SwitchRow("Haptic feedback", ap.haptics, { prefs.setAppearance(ap.copy(haptics = it)) })
             SettingsRow("Graph period") { SelectField(gp.period, PeriodOptions,
                 { prefs.setProgress(gp.copy(period = it)) }, "Graph period") }
             SwitchRow("Show activity graph", gp.graph, { prefs.setProgress(gp.copy(graph = it)) })

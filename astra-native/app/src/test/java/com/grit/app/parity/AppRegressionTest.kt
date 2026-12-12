@@ -169,7 +169,9 @@ class AppRegressionTest {
         clickDesc("Switch to Deep theme")
         waitFor { store.state.value.settings.theme == "dark" }
         assertTrue(rule.onAllNodesWithText("Fluid animations").fetchSemanticsNodes().isEmpty())
-        assertTrue(rule.onAllNodesWithText("Glass").fetchSemanticsNodes().isEmpty())
+        waitText("Glass Effect")
+        clickDesc("Glass Effect"); waitFor { !prefs.appearance.value.glassEnabled }
+        clickDesc("Glass Effect"); waitFor { prefs.appearance.value.glassEnabled }
         assertTrue(rule.onAllNodesWithText("Animation intensity").fetchSemanticsNodes().isEmpty())
         go("Today"); taskTab("Completion"); waitText("Walk"); go("Progress"); waitText("COMPLETION"); go("Shield"); waitText("Distraction blockers".uppercase())
         clickDesc("Settings"); waitText("APPEARANCE")

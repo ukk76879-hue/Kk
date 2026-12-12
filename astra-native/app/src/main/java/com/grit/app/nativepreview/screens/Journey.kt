@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.cos
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -115,31 +117,50 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
                     }
                 }
                 val walking = abs(marker - done.toFloat()) > .001f && !motion.reduced
-                // Animate a four-step gait per checkpoint. Only the lower body alternates;
-                // the original hair, face, hoodie and backpack remain unchanged.
+                // Two independently articulated legs. No negative scaling or sprite mirroring.
                 val phase = marker * 4.0 * PI
-                val bob = if (walking) abs(sin(phase)).toFloat() * 2.dp.toPx() else 0f
+                val swing = if (walking) cos(phase).toFloat() else 0f
+                val rearAngle = -29f + 29f * swing
+                val frontAngle = 26f - 26f * swing
+                val rearLift = if (walking) (sin(phase).toFloat()).coerceAtLeast(0f) else 0f
+                val frontLift = if (walking) (-sin(phase).toFloat()).coerceAtLeast(0f) else 0f
                 val h = 65.dp.toPx().toInt()
                 val w = (h * walker.width.toFloat() / walker.height).toInt()
                 val px = x(marker)
-                val foot = y - 5.dp.toPx() - bob
                 val left = (px - w / 2f).toInt()
-                val top = (foot - h).toInt()
-                if (!walking) {
-                    drawImage(walker, dstOffset = IntOffset(left, top), dstSize = IntSize(w, h))
-                } else {
-                    val hip = (walker.height * .65f).toInt()
-                    val upper = (h * hip.toFloat() / walker.height).toInt()
-                    val swing = cos(phase).toFloat()
-                    val stride = if (swing >= 0f) .27f + .73f * swing else -.27f + .73f * swing
-                    scale(scaleX = stride, scaleY = 1f, pivot = Offset(px, (top + upper).toFloat())) {
-                        drawImage(walker, srcOffset = IntOffset(0, hip),
-                            srcSize = IntSize(walker.width, walker.height - hip),
-                            dstOffset = IntOffset(left, top + upper), dstSize = IntSize(w, h - upper))
-                    }
-                    drawImage(walker, srcOffset = IntOffset.Zero, srcSize = IntSize(walker.width, hip),
-                        dstOffset = IntOffset(left, top), dstSize = IntSize(w, upper))
+                // The sprite is 48 x 92. Anchor the lowest shoe to the path, so the
+                // planted foot stays on the ground while the other foot swings.
+                fun toeY(angle: Float, dx: Float, dy: Float, lift: Float): Float {
+                    val rad = Math.toRadians(angle.toDouble())
+                    return 63f + (dx * sin(rad) + dy * cos(rad) * (1f - .13f * lift)).toFloat()
                 }
+                val ground = maxOf(toeY(rearAngle, -15f, 24f, rearLift),
+                    toeY(frontAngle, 17f, 26f, frontLift))
+                val top = (y - 5.dp.toPx() - ground * h / 92f).toInt()
+                fun point(sx: Float, sy: Float) = Offset(left + sx * w / 48f, top + sy * h / 92f)
+                fun polygon(vararg xy: Float) = Path().apply {
+                    val first = point(xy[0], xy[1]); moveTo(first.x, first.y)
+                    for (i in 2 until xy.size step 2) {
+                        val q = point(xy[i], xy[i + 1]); lineTo(q.x, q.y)
+                    }
+                    close()
+                }
+                val rear = polygon(0f,61f, 28f,61f, 25f,68f, 22f,73f, 19f,92f, 0f,92f)
+                val front = polygon(27f,61f, 32f,61f, 48f,78f, 48f,92f, 25f,92f, 22f,73f, 25f,68f)
+                val torso = polygon(0f,0f, 48f,0f, 48f,61f, 37f,65f, 30f,65f, 29f,62f, 0f,62f)
+                val origin = IntOffset(left, top)
+                val dimensions = IntSize(w, h)
+                rotate(rearAngle, point(20f,63f)) {
+                    scale(1f, 1f - .13f * rearLift, point(20f,63f)) {
+                        clipPath(rear) { drawImage(walker, dstOffset = origin, dstSize = dimensions) }
+                    }
+                }
+                rotate(frontAngle, point(26f,63f)) {
+                    scale(1f, 1f - .13f * frontLift, point(26f,63f)) {
+                        clipPath(front) { drawImage(walker, dstOffset = origin, dstSize = dimensions) }
+                    }
+                }
+                clipPath(torso) { drawImage(walker, dstOffset = origin, dstSize = dimensions) }
             }
             Row(Modifier.fillMaxWidth()) {
                 for (i in 0..total) {

@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
@@ -58,7 +60,8 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 fun AstraScaffold(content: @Composable BoxScope.() -> Unit, chrome: @Composable BoxScope.() -> Unit) {
     val c = astraColors()
     val host = remember { SheetHost() }
-    val mode = GlassEnv.resolve(GlassMode.Full)
+    val appearance by LocalPrefsStore.current.appearance.collectAsStateWithLifecycle()
+    val mode = GlassEnv.resolve(if (appearance.glassEnabled) GlassMode.Full else GlassMode.Off)
     val page = rememberLayerBackdrop(); val contentLayer = rememberLayerBackdrop()
     val env = remember(mode, page, contentLayer) { GlassEnv(mode, page, contentLayer) }
     CompositionLocalProvider(LocalSheetHost provides host, LocalGlass provides env) {
