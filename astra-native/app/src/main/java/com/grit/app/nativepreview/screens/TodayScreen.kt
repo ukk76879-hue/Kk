@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,10 +76,18 @@ fun TodayScreen() {
     val day = todayKey(s.settings.dailyResetHour, now)
     val (items, yesterday) = remember(s, now) { todayRows(s, now) }
     val complete = items.filter { it.complete }
-    val inProgress = items.filter { it.isTimedHere && !it.complete }
-    val attention = items.filter { !it.isTimedHere && !it.complete }
     val total = items.size; val done = complete.size; val pct = if (total > 0) jsRound(done * 100.0 / total) else 0
     val name = capitalizeName(prefs.userName).ifEmpty { "Today" }
+    val completionItems = items.filter { it.trackingType == TrackingType.COMPLETION }
+    val durationItems = items.filter { it.trackingType == TrackingType.DURATION }
+    var chosenType by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedType = chosenType?.let { TrackingType.valueOf(it) }
+        ?: if (completionItems.isNotEmpty()) TrackingType.COMPLETION else TrackingType.DURATION
+    val visibleItems = if (selectedType == TrackingType.COMPLETION) completionItems else durationItems
+    val visibleComplete = visibleItems.filter { it.complete }
+    val visibleInProgress = visibleItems.filter { it.isTimedHere && !it.complete }
+    val visibleAttention = visibleItems.filter { !it.isTimedHere && !it.complete }
+    val visibleYesterday = yesterday.filter { it.trackingType == selectedType }
 
     // "All daily commitments complete" toast + celebration, on the transition to 100 % (same guards as the web effect).
     val prev = remember { arrayOfNulls<IntArray>(1) }; val prevDay = remember { arrayOf("") }
@@ -107,13 +116,9 @@ fun TodayScreen() {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Eyebrow(formatLongDate(day))
                 DisplayTitle("$name,\n", "find your clear current.", size = if (narrow) 27f else 32f, accentScale = .86f)
-                if (total > 0) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        AnimatedNumber(done, AstraType.serif(26.sp, c.accentDeep, 500)); Txt(" / $total", AstraType.serif(26.sp, c.accentDeep, 500))
-                    }
-                    Label("complete")
-                    ProgressTrack(pct / 100f, listOf(c.accentBright, c.accentDeep), Modifier.width(150.dp).padding(top = 4.dp))
-                }
+                JourneyCard("Completion", completionItems.size, completionItems.count { it.complete }, day, true)
+                JourneyCard("Duration", durationItems.size, durationItems.count { it.complete }, day, false)
+
             }
             val err = localError ?: s.error
             if (err != null) Lens {
@@ -124,11 +129,18 @@ fun TodayScreen() {
             }
             if (total == 0) EmptyToday() else Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    JourneyTaskSelector(selectedType, completionItems.size, durationItems.size) { chosenType = it.name }
                     val timer = s.timer
-                    if (timer != null) { Group("In progress", inProgress, controls, timer, false); Group("Needs attention", attention, controls, timer, false) }
-                    else { Group("Needs attention", attention, controls, null, false); Group("In progress", inProgress, controls, null, false) }
-                    Group("Complete", complete, controls, timer, true)
-                    Group("Yesterday", yesterday, controls, timer, true)
+                    if (visibleItems.isEmpty() && visibleYesterday.isEmpty()) Lens {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Txt("No ${if (selectedType == TrackingType.COMPLETION) "completion" else "duration"} tasks today.", AstraType.body(c.muted))
+                            AstraButton("New commitment", { nav.go(Routes.New) }, kind = BtnKind.Primary)
+                        }
+                    }
+                    if (timer != null) { Group("In progress", visibleInProgress, controls, timer, false); Group("Needs attention", visibleAttention, controls, timer, false) }
+                    else { Group("Needs attention", visibleAttention, controls, null, false); Group("In progress", visibleInProgress, controls, null, false) }
+                    Group("Complete", visibleComplete, controls, timer, true)
+                    Group("Yesterday", visibleYesterday, controls, timer, true)
                 }
                 if (wide) Lens(Modifier.width(300.dp)) {   // `.today-status-card` (hidden on phones, as in the web layout)
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,

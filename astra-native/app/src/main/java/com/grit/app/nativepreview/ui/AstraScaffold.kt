@@ -66,39 +66,13 @@ fun AstraScaffold(content: @Composable BoxScope.() -> Unit, chrome: @Composable 
     }
 }
 
-private val Fold1 = PathParser().parsePathString("M0 0H400V82C294 69 246 177 110 220C67 233 32 241 0 240Z").toPath()
-private val Fold2 = PathParser().parsePathString("M0 850V740C94 731 155 656 226 574C295 494 350 479 400 470V850Z").toPath()
-private val Fold3 = PathParser().parsePathString("M67 850C163 807 232 693 307 675C343 665 377 662 400 655V850Z").toPath()
-
-/**
- * The installed app's fixed page backdrop: Pearl light = 160deg gradient with the static
- * "pearl-white paper folds" SVG (viewBox 400×850, xMidYMid slice); dark = matte #141519.
- */
+/** Smooth lavender, blue and pink field; no dots or paper folds. */
 @Composable
 fun PageBackground(c: AstraColors, modifier: Modifier) {
     androidx.compose.foundation.layout.Spacer(modifier.drawWithCache {
-        if (c.dark) return@drawWithCache onDrawBehind { drawRect(Color(0xFF141519)) }
-        val base = cssLinearGradientStops(160f, size, listOf(0f to Color(0xFFF8F7FC), .55f to Color(0xFFEEEDF5), 1f to Color(0xFFE8E5F0)))
-        val s = max(size.width / 400f, size.height / 850f)
-        val dx = (size.width - 400f * s) / 2f; val dy = (size.height - 850f * s) / 2f
-        fun grad(p: Path, a: Boolean): Brush {
-            val b = p.getBounds()
-            return if (a) Brush.linearGradient(listOf(Color.White.copy(alpha = .86f), Color(0xFFDDD9ED).copy(alpha = .35f)),
-                Offset(b.left, b.top), Offset(b.left + b.width * .7f, b.bottom))
-            else Brush.linearGradient(0f to Color(0xFFD8D4E9).copy(alpha = .2f), .58f to Color.White.copy(alpha = .88f),
-                1f to Color(0xFFDDD8ED).copy(alpha = .45f), start = Offset(b.left, b.top), end = Offset(b.right, b.bottom))
-        }
-        val g1 = grad(Fold1, true); val g2 = grad(Fold2, false); val g3 = grad(Fold3, true); val hair = Stroke(1f)
-        onDrawBehind {
-            drawRect(base)
-            translate(dx, dy) {
-                withTransform({ scale(s, s, Offset.Zero) }) {
-                    drawPath(Fold1, g1); drawPath(Fold1, Color.White.copy(alpha = .75f), style = hair)
-                    drawPath(Fold2, g2); drawPath(Fold2, Color.White.copy(alpha = .75f), style = hair)
-                    drawPath(Fold3, g3); drawPath(Fold3, Color.White.copy(alpha = .6f), style = hair)
-                }
-            }
-        }
+        if (c.dark) return@drawWithCache onDrawBehind { drawRect(c.fieldA) }
+        val base = cssLinearGradientStops(160f, size, listOf(0f to c.fieldA, .52f to c.fieldB, 1f to c.fieldC))
+        onDrawBehind { drawRect(base) }
     })
 }
 

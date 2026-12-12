@@ -45,7 +45,7 @@ data class AstraColors(
 
 val AstraLight = AstraColors(
     dark = false,
-    fieldA = Color(0xFFF6F5FB), fieldB = Color(0xFFEEEDF5), fieldC = Color(0xFFE7E5F1),
+    fieldA = Color(0xFFE1DEF9), fieldB = Color(0xFFDCE5F6), fieldC = Color(0xFFF0E6F5),
     surface = Color(0xFFF5F4FA), surface2 = Color(0xFFEAE8F2), surfaceStrong = Color(0xFFFCFBFF), surfaceSunk = Color(0x1257516C),
     cardTop = Color(0xFFFFFFFF), cardBottom = Color(0xFFF5F3F9),
     sheet = Color(0xFFF9F7FC), pearlRing = Color(0xFFDDD7EB), pearlFocus = Color(0xFFF9F7FF),
@@ -84,12 +84,12 @@ object AstraDimens {
     val headerTop = 8.dp            // + status-bar inset (capped at 48dp, as in CSS)
     val headerHeight = 50.dp
     val headerSide = 12.dp
-    val headerRadius = 18.dp
-    val navBottom = 26.dp           // + navigation-bar inset (capped at 48dp)
+    val headerRadius = 25.dp
+    val navBottom = 20.dp           // + navigation-bar inset (capped at 48dp)
     val navHeight = 58.dp
     val navMaxWidth = 460.dp
     val navSideTotal = 28.dp
-    val navRadius = 23.dp
+    val navRadius = 29.dp
     val navPadding = 5.dp
     val navIndicatorRadius = 18.dp
     val radiusMd = 15.dp

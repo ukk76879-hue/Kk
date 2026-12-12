@@ -269,7 +269,12 @@ fun AppLoading() {
 /** Fixed chrome surface (header, nav): the solid fluid surface. */
 @Composable
 private fun Modifier.barSurface(c: AstraColors, radius: Dp, elevation: Dp, shadowAlpha: Float): Modifier =
-    this.astraSurface(c, RoundedCornerShape(radius), elevation, shadowAlpha)
+    if (c.dark) this.astraSurface(c, RoundedCornerShape(radius), elevation, shadowAlpha)
+    else {
+        val shape = RoundedCornerShape(radius)
+        this.astraSurface(c.copy(cardTop = Color(0xF9FFFFFF), cardBottom = Color(0xDDF5F1FF)), shape, elevation, shadowAlpha)
+            .border(1.dp, Color.White.copy(alpha = .84f), shape)
+    }
 
 private fun Modifier.toastSurface(c: AstraColors): Modifier =
     this.graphicsLayer { shadowElevation = 12f; shape = RoundedCornerShape(18.dp); clip = true }.background(c.sheet)
