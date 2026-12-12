@@ -113,13 +113,13 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
                 val walking = abs(marker - done.toFloat()) > .001f && !motion.reduced
                 val stride = if (walking) sin(marker * 4.0 * PI).toFloat() * 5*u else 3*u
                 val ink = c.ink
-                fun line(a: Offset, b: Offset) = drawLine(ink, a, b, 1.7*u, StrokeCap.Round)
+                fun line(a: Offset, b: Offset) = drawLine(ink, a, b, 1.7f*u, StrokeCap.Round)
                 val head = Offset(px + 2*u, foot - 31*u)
                 val neck = Offset(px, foot - 25*u)
                 val hip = Offset(px - 1*u, foot - 12*u)
                 drawOval(accent.copy(alpha = .65f), Offset(px - 9*u, foot - 25*u), Size(7*u, 13*u))
                 drawCircle(c.surfaceStrong, 5*u, head)
-                drawCircle(ink, 5*u, head, style = Stroke(1.5*u))
+                drawCircle(ink, 5*u, head, style = Stroke(1.5f*u))
                 line(neck, hip)
                 line(neck + Offset(0f, 4*u), Offset(px + 7*u, foot - 15*u))
                 line(hip, Offset(px + stride, foot - 5*u))
