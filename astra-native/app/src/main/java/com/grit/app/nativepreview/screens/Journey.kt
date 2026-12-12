@@ -130,7 +130,7 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
                 fun p(dx: Float, dy: Float) = Offset(px + dx*u, foot + dy*u)
                 fun line(a: Offset, b: Offset, color: Color = ink, width: Float = 1.3f) =
                     drawLine(color, a, b, width*u, StrokeCap.Round)
-                fun poly(color: Color, vararg points: Offset) {
+                fun poly(color: Color, points: List<Offset>) {
                     val path = Path().apply {
                         moveTo(points[0].x, points[0].y)
                         points.drop(1).forEach { lineTo(it.x, it.y) }; close()
@@ -151,11 +151,11 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
                 drawOval(bag,p(-12f,-39f),Size(12*u,22*u))
                 drawOval(ink,p(-12f,-39f),Size(12*u,22*u),style=Stroke(1.1f*u))
                 line(p(-9f,-28f),p(-4f,-28f),Color(0xFFBBA6EA),1f)
-                poly(Color(0xFFF7F4F4),p(-3f,-41f),p(5f,-40f),p(9f,-22f),p(-4f,-20f),p(-6f,-34f))
+                poly(Color(0xFFF7F4F4), listOf(p(-3f,-41f),p(5f,-40f),p(9f,-22f),p(-4f,-20f),p(-6f,-34f)))
                 line(p(-2f,-38f),p(3f,-29f),bag,1.5f)
                 drawCircle(skin,7.5f*u,p(3f,-47f))
                 drawCircle(ink,7.5f*u,p(3f,-47f),style=Stroke(.9f*u))
-                poly(hair,p(-5f,-44f),p(-7f,-51f),p(-3f,-56f),p(0f,-55f),p(3f,-58f),p(5f,-55f),p(10f,-54f),p(12f,-49f),p(7f,-51f),p(5f,-47f),p(1f,-49f),p(-1f,-43f))
+                poly(hair, listOf(p(-5f,-44f),p(-7f,-51f),p(-3f,-56f),p(0f,-55f),p(3f,-58f),p(5f,-55f),p(10f,-54f),p(12f,-49f),p(7f,-51f),p(5f,-47f),p(1f,-49f),p(-1f,-43f)))
                 drawCircle(ink,1f*u,p(8f,-46f))
                 line(p(5f,-35f),p(8f,-28f),ink,4.7f)
                 line(p(5f,-35f),p(8f,-28f),Color(0xFFF7F4F4),3f)
