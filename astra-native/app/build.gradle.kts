@@ -13,8 +13,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 35
-        versionCode = 210
-        versionName = "2.1"
+        versionCode = 230
+        versionName = "2.3"
     }
 
     // Release signing for the production package. Supplied by environment (CI secrets / local file);
