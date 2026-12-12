@@ -340,7 +340,7 @@ private fun Modifier.barSurface(c: AstraColors, radius: Dp, elevation: Dp, shado
     else if (c.dark) this.astraSurface(c, RoundedCornerShape(radius), elevation, shadowAlpha)
     else {
         val shape = RoundedCornerShape(radius)
-        this.astraSurface(c.copy(cardTop = Color(0xF9FFFFFF), cardBottom = Color(0xDDF5F1FF)), shape, elevation, shadowAlpha)
+        this.astraSurface(c.copy(cardTop = c.cardTop.copy(alpha = .98f), cardBottom = c.cardBottom.copy(alpha = .94f)), shape, elevation, shadowAlpha)
             .border(1.dp, Color.White.copy(alpha = .84f), shape)
     }
 }

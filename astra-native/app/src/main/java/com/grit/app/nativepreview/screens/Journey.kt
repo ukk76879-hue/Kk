@@ -84,18 +84,57 @@ private fun JourneyPath(total: Int, done: Int, accent: Color) {
                 val y = size.height - 14.dp.toPx()
                 fun x(i: Float) = cell * (i + .5f)
                 val marker = position.coerceIn(0f, total.toFloat())
-                val track = if (c.dark) c.pearlRing else Color(0xFFC5BFD6)
+                val track = c.pearlRing
                 val r = 5.dp.toPx()
-                val wave = Path().apply {
-                    moveTo(0f, y + 4.dp.toPx())
-                    for (i in 0..8) {
-                        val left = size.width * i / 8f
-                        val right = size.width * (i + 1) / 8f
-                        quadraticBezierTo((left + right) / 2f, y + if (i % 2 == 0) -5.dp.toPx() else 9.dp.toPx(), right, y + 4.dp.toPx())
+                // Minimal illustrated landscape behind the live progress track.
+                val width = size.width; val height = size.height
+                fun ridge(base: Float, a: Float, b: Float, color: Color) {
+                    val hills = Path().apply {
+                        moveTo(0f, height * base)
+                        quadraticBezierTo(width * .14f, height * a, width * .31f, height * (base - .12f))
+                        quadraticBezierTo(width * .42f, height * b, width * .58f, height * (base - .04f))
+                        quadraticBezierTo(width * .78f, height * a, width, height * (base - .06f))
+                        lineTo(width, height); lineTo(0f, height); close()
                     }
-                    lineTo(size.width, size.height); lineTo(0f, size.height); close()
+                    drawPath(hills, color)
                 }
-                drawPath(wave, accent.copy(alpha = .055f))
+                val sky = if (c.dark) Color(0xFF354360) else Color(0xFFC1E5F4)
+                val horizon = if (c.dark) Color(0xFF293449) else Color(0xFFF5FCFD)
+                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(sky.copy(alpha = if (c.dark) .40f else .25f), horizon.copy(alpha = .18f))))
+                val sun = Offset(width * .49f, height * .29f)
+                val sr = 10.dp.toPx()
+                if (c.dark) {
+                    drawCircle(Color(0xFFE5DAFF), sr, sun)
+                    drawCircle(Color(0xFF303C54), sr * .91f, sun + Offset(sr * .49f, -sr * .30f))
+                    for (i in 0..5) {
+                        drawCircle(Color(0xFFB8C6E8).copy(alpha = .60f), .65.dp.toPx(),
+                            Offset(width * (.11f + i * .145f), height * (.13f + (i % 3) * .075f)))
+                    }
+                } else {
+                    drawCircle(Color(0xFFFFFDF2).copy(alpha = .94f), sr, sun)
+                    for (i in 0..1) {
+                        val bx = width * (.24f + i * .034f)
+                        val by = height * (.20f + i * .085f)
+                        val bird = Path().apply {
+                            moveTo(bx - 4.dp.toPx(), by)
+                            quadraticBezierTo(bx - 1.dp.toPx(), by - 3.dp.toPx(), bx, by + 1.dp.toPx())
+                            quadraticBezierTo(bx + 3.dp.toPx(), by - 3.dp.toPx(), bx + 6.dp.toPx(), by)
+                        }
+                        drawPath(bird, Color(0xFF699EA9).copy(alpha = .65f), style = Stroke(1.dp.toPx(), cap = StrokeCap.Round))
+                    }
+                }
+                ridge(.69f, .40f, .32f, if (c.dark) Color(0xFF3B4963) else Color(0xFFC0E0EA))
+                ridge(.85f, .60f, .53f, if (c.dark) Color(0xFF303D53) else Color(0xFFCCE8E3))
+                ridge(.94f, .80f, .76f, if (c.dark) Color(0xFF273348) else Color(0xFFE2F2EE))
+                val tx = width * .085f; val ty = y - 3.dp.toPx()
+                val trunk = if (c.dark) Color(0xFF60708B) else Color(0xFF87ACA2)
+                val leaf = if (c.dark) Color(0xFF526681) else Color(0xFF8FC9AA)
+                drawLine(trunk, Offset(tx, ty), Offset(tx, ty - 25.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+                drawLine(trunk, Offset(tx, ty - 12.dp.toPx()), Offset(tx - 7.dp.toPx(), ty - 22.dp.toPx()), 1.dp.toPx())
+                drawCircle(leaf, 9.dp.toPx(), Offset(tx - 5.dp.toPx(), ty - 25.dp.toPx()))
+                drawCircle(leaf, 11.dp.toPx(), Offset(tx + 2.dp.toPx(), ty - 31.dp.toPx()))
+                drawCircle(leaf.copy(alpha = .86f), 8.dp.toPx(), Offset(tx + 10.dp.toPx(), ty - 24.dp.toPx()))
                 drawLine(track, Offset(x(0f), y), Offset(x(total.toFloat()), y), 2.dp.toPx(), StrokeCap.Round)
                 if (marker > 0) drawLine(accent, Offset(x(0f), y), Offset(x(marker), y), 2.dp.toPx(), StrokeCap.Round)
                 for (i in 0..total) {

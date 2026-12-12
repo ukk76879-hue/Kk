@@ -50,7 +50,7 @@ jobs:
       - name: Upload manual test APK (not validated)
         uses: actions/upload-artifact@v4
         with:
-          name: Astra-2.3.6-MANUAL-TEST
+          name: Astra-2.3.7-MANUAL-TEST
           path: astra-native/app/build/outputs/apk/production/release/app-production-release.apk
           if-no-files-found: error
       - name: Lint and automated regression tests

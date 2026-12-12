@@ -76,13 +76,27 @@ fun AstraScaffold(content: @Composable BoxScope.() -> Unit, chrome: @Composable 
     }
 }
 
-/** Smooth lavender, blue and pink field; no dots or paper folds. */
+/** Airy sky and mint daylight, or quiet Midnight navy. */
 @Composable
 fun PageBackground(c: AstraColors, modifier: Modifier) {
     androidx.compose.foundation.layout.Spacer(modifier.drawWithCache {
-        if (c.dark) return@drawWithCache onDrawBehind { drawRect(c.fieldA) }
-        val base = cssLinearGradientStops(160f, size, listOf(0f to c.fieldA, .52f to c.fieldB, 1f to c.fieldC))
-        onDrawBehind { drawRect(base) }
+        val base = Brush.verticalGradient(listOf(c.fieldA, c.fieldB, c.fieldC), endY = size.height)
+        val w = size.width; val h = size.height
+        fun hill(start: Float, peak: Float, end: Float) = Path().apply {
+            moveTo(0f, h * start)
+            quadraticBezierTo(w * .30f, h * peak, w * .61f, h * (start + .015f))
+            quadraticBezierTo(w * .81f, h * (start - .018f), w, h * end)
+            lineTo(w, h); lineTo(0f, h); close()
+        }
+        val far = hill(.91f, .85f, .84f)
+        val near = hill(.94f, .88f, .89f)
+        onDrawBehind {
+            drawRect(base)
+            if (!c.dark) {
+                drawPath(far, Color(0xFFB3DDE8).copy(alpha = .32f))
+                drawPath(near, Color(0xFFB1DED5).copy(alpha = .28f))
+            }
+        }
     })
 }
 

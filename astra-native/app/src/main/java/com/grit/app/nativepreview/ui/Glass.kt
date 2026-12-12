@@ -156,14 +156,14 @@ private fun Modifier.glassUncached(
 
 /** Surface tints that keep Pearl (white veil) and matte charcoal readable over refraction. */
 fun defaultTint(c: AstraColors, role: GlassRole, full: Boolean): Color = if (c.dark) when (role) {
-    GlassRole.Bar -> Color(0xFF222329).copy(alpha = if (full) .50f else .62f)
-    GlassRole.Control -> Color(0xFF25262C).copy(alpha = if (full) .45f else .58f)
-    GlassRole.Card -> Color(0xFF222329).copy(alpha = if (full) .48f else .60f)
-    GlassRole.Sheet -> Color(0xFF222329).copy(alpha = if (full) .66f else .78f)
+    GlassRole.Bar -> c.surfaceStrong.copy(alpha = if (full) .50f else .62f)
+    GlassRole.Control -> c.surface2.copy(alpha = if (full) .45f else .58f)
+    GlassRole.Card -> c.surfaceStrong.copy(alpha = if (full) .48f else .60f)
+    GlassRole.Sheet -> c.surfaceStrong.copy(alpha = if (full) .66f else .78f)
 } else when (role) {
     GlassRole.Bar -> Color.White.copy(alpha = if (full) .38f else .52f)
-    GlassRole.Control -> Color(0xFFEAE8F2).copy(alpha = if (full) .40f else .55f)
+    GlassRole.Control -> c.surface2.copy(alpha = if (full) .40f else .55f)
     GlassRole.Card -> Color.White.copy(alpha = if (full) .34f else .46f)
-    GlassRole.Sheet -> Color(0xFFF9F7FC).copy(alpha = if (full) .56f else .70f)
+    GlassRole.Sheet -> c.sheet.copy(alpha = if (full) .56f else .70f)
 }
 

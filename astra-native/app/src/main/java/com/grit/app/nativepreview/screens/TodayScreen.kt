@@ -167,7 +167,7 @@ fun TodayScreen() {
     }
 }
 
-internal fun AstraColors.ocean950() = if (dark) Color(0xFFF5F1FF) else Color(0xFF242133)
+internal fun AstraColors.ocean950() = ink
 
 @Composable
 private fun Group(title: String, items: List<TodayItem>, controls: TodayControls, timer: TimerState?, compact: Boolean) {
@@ -192,7 +192,7 @@ private fun TodayCard(item: TodayItem, controls: TodayControls, timer: TimerStat
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (completion) Box(Modifier.size(44.dp).clip(DropRadiusShape).background(if (done) Brush.linearGradient(listOf(c.accent, c.accentDeep))
                     else Brush.linearGradient(listOf(c.surfaceSunk, c.surfaceSunk))), contentAlignment = Alignment.Center) {
-                    AstraIconView(AstraIcons.Check, if (done) (if (c.dark) Color(0xFF171326) else Color.White) else c.muted, 20.dp)
+                    AstraIconView(AstraIcons.Check, if (done) (if (c.dark) c.ctaText else Color.White) else c.muted, 20.dp)
                 } else if (done) Box(Modifier.size(44.dp).clip(DropRadiusShape).background(c.positive.copy(alpha = .15f)), contentAlignment = Alignment.Center) {
                     AstraIconView(AstraIcons.Check, c.positive, 20.dp)
                 } else FocusLens((100.0 - item.percent).coerceIn(0.0, 100.0), 44.dp, variant = LensVariant.Drop,
@@ -262,7 +262,7 @@ private fun EmptyToday() {
                 Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(32.dp).clip(DropRadiusShape).background(Brush.linearGradient(listOf(c.accent, c.accentDeep))),
                         contentAlignment = Alignment.Center) {
-                        Txt((i + 1).toString().padStart(2, '0'), AstraType.body(if (c.dark) Color(0xFF171326) else Color.White, 12.sp, FontWeight.Bold, 1.1f))
+                        Txt((i + 1).toString().padStart(2, '0'), AstraType.body(if (c.dark) c.ctaText else Color.White, 12.sp, FontWeight.Bold, 1.1f))
                     }
                     Column { Txt(k, AstraType.serif(17.sp, c.ink)); Txt(d, AstraType.body(c.muted, 13.sp, lineHeight = 1.35f)) }
                 }
